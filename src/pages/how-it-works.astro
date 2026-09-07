@@ -1,0 +1,62 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Logo from '../components/Logo.astro';
+import { business } from '../data/site';
+
+const steps = [
+  {
+    title: 'Choose your drop',
+    body: `One loaf or two, every ${business.deliveryDay}. That is the heart of the subscription. Everything else is extra.`,
+  },
+  {
+    title: 'Add treats when you like',
+    body: 'Cookie boxes and cinnamon rolls can ride along with the bread. Say so on the form, or mention it in a note later.',
+  },
+  {
+    title: 'We bake that morning',
+    body: 'Dough is mixed, proved and baked the day it is delivered. No sitting on a shelf, no yesterday loaf.',
+  },
+  {
+    title: 'It arrives at the door',
+    body: business.deliveryNote,
+  },
+  {
+    title: 'Pause, skip, stop',
+    body: 'Away for a week? Tell us before the bake day and we will hold the flour. Cancel whenever you need to.',
+  },
+];
+---
+
+<Layout
+  title="How it works | Braw Bread"
+  description="How Braw Bread weekly sourdough subscriptions work - subscribe, bake, deliver, pause any time."
+>
+  <section class="px-5 py-16 sm:px-8 sm:py-20">
+    <div class="mx-auto max-w-3xl">
+      <div class="flex justify-center">
+        <Logo variant="mark" class="h-20 w-20" />
+      </div>
+      <p class="wordmark-sub mt-8 text-center text-[0.7rem] text-ink-muted">How it works</p>
+      <h1 class="mt-4 text-center text-4xl font-extrabold uppercase tracking-[0.08em]">From starter to doorstep</h1>
+      <p class="mx-auto mt-6 max-w-xl text-center text-base leading-relaxed text-ink-muted">
+        A small, repeating rhythm. You keep a standing order. We keep the starter lively.
+      </p>
+
+      <ol class="mt-16 space-y-0 border border-ink">
+        {steps.map((step, index) => (
+          <li class:list={['grid gap-4 px-6 py-8 sm:grid-cols-[4rem_1fr] sm:px-8', index !== 0 && 'border-t border-ink']}>
+            <span class="text-sm font-semibold tracking-[0.2em] text-ink-muted">{String(index + 1).padStart(2, '0')}</span>
+            <div>
+              <h2 class="text-xl font-extrabold uppercase tracking-[0.1em]">{step.title}</h2>
+              <p class="mt-3 text-sm leading-relaxed text-ink-muted">{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div class="mt-12 flex justify-center">
+        <a href="/subscribe" class="btn-fill">Start a subscription</a>
+      </div>
+    </div>
+  </section>
+</Layout>

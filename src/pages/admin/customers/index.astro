@@ -1,0 +1,66 @@
+---
+export const prerender = false;
+
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { searchCustomers, getSubscriptionByCustomerId } from '../../../lib/db';
+import { itemsLabel } from '../../../lib/subscriptions';
+
+const q = Astro.url.searchParams.get('q') ?? '';
+const customers = searchCustomers(q).map((customer) => ({
+  ...customer,
+  subscription: getSubscriptionByCustomerId(customer.id),
+}));
+---
+
+<AdminLayout title="Customers | Braw Bread bakehouse">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="wordmark-sub text-[0.68rem] text-ink-muted">People</p>
+      <h1 class="mt-2 text-3xl font-extrabold uppercase tracking-[0.08em]">Customers</h1>
+    </div>
+    <form method="get" class="flex w-full max-w-md gap-2">
+      <input class="input" type="search" name="q" value={q} placeholder="Name, email, phone, postcode" />
+      <button class="btn-fill !px-4" type="submit">Search</button>
+    </form>
+  </div>
+
+  <section class="mt-10 overflow-x-auto border border-ink">
+    {customers.length === 0 ? (
+      <p class="p-6 text-sm text-ink-muted">{q ? 'No customers match that search.' : 'No customers yet. New subscriptions appear here.'}</p>
+    ) : (
+      <table class="w-full min-w-[680px] text-left text-sm">
+        <thead class="border-b border-ink bg-cream-deep text-[0.65rem] font-semibold uppercase tracking-[0.16em]">
+          <tr>
+            <th class="px-4 py-3">Customer</th>
+            <th class="px-4 py-3">Phone</th>
+            <th class="px-4 py-3">Address</th>
+            <th class="px-4 py-3">Plan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {customers.map((customer) => (
+            <tr class="border-b border-ink/20 last:border-0">
+              <td class="px-4 py-3">
+                <a href={`/admin/customers/${customer.id}`} class="font-semibold underline-offset-4 hover:underline">{customer.name}</a>
+                <div class="text-ink-muted">{customer.email}</div>
+                <div class="text-[0.65rem] uppercase tracking-[0.14em] text-ink-muted">{customer.subscription?.status ?? 'none'}</div>
+              </td>
+              <td class="px-4 py-3">
+                <a href={`tel:${customer.phone}`} class="hover:underline">{customer.phone}</a>
+              </td>
+              <td class="px-4 py-3">
+                <div>{customer.address}</div>
+                <div>{customer.postcode}</div>
+              </td>
+              <td class="px-4 py-3">
+                {customer.subscription
+                  ? itemsLabel(customer.subscription.loaves, customer.subscription.cookies, customer.subscription.rolls)
+                  : '-'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </section>
+</AdminLayout>

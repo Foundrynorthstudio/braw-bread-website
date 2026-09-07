@@ -1,0 +1,32 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Logo from '../components/Logo.astro';
+---
+
+<Layout
+  title="About | Braw Bread"
+  description="Braw Bread is a small bakehouse making weekly sourdough, cookies and cinnamon rolls for local delivery."
+>
+  <section class="px-5 py-16 sm:px-8 sm:py-20">
+    <div class="mx-auto max-w-3xl">
+      <Logo variant="stacked" class="mx-auto h-36 w-auto" />
+      <div class="rule mx-auto mt-12 w-10"></div>
+      <h1 class="mt-10 text-center text-4xl font-extrabold uppercase tracking-[0.08em]">A small bakehouse</h1>
+      <div class="mt-10 space-y-6 text-base leading-relaxed text-ink-muted">
+        <p>
+          <em class="text-ink not-italic font-semibold">Braw</em> is an old Scots word for something fine, handsome, excellent. That is the standard for the loaf: a dark blistered crust, a tender crumb, and enough tang to earn its keep on the table all week.
+        </p>
+        <p>
+          This is not a cafe and it is not a supermarket loaf. It is a weekly bake, mixed in small batches and delivered the morning it comes out of the oven. Subscriptions keep the rhythm honest - we know how much dough to mix, you know bread is coming.
+        </p>
+        <p>
+          Alongside the sourdough there are cookies and cinnamon rolls. They are extras, not the point, but they are made with the same care: butter, time, and no shortcuts that show up in the taste.
+        </p>
+      </div>
+      <div class="mt-12 flex justify-center gap-3">
+        <a href="/subscribe" class="btn-fill">Subscribe</a>
+        <a href="/contact" class="btn-ghost">Say hello</a>
+      </div>
+    </div>
+  </section>
+</Layout>

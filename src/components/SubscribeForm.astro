@@ -1,0 +1,138 @@
+---
+import { business, formatPrice, products } from '../data/site';
+
+interface Props {
+  compact?: boolean;
+  error?: string;
+  values?: Record<string, string>;
+}
+
+const { compact = false, error = '', values = {} } = Astro.props;
+const checked = (name: string, fallback = false) => values[name] === 'yes' || values[name] === '1' || values[name] === '2' || fallback;
+---
+
+<form
+  id="subscribe-form"
+  method="POST"
+  class="space-y-8"
+  data-loaf={products.loaf.price}
+  data-cookies={products.cookies.price}
+  data-rolls={products.rolls.price}
+>
+  {error && <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
+
+  <fieldset class="space-y-3">
+    <legend class="wordmark-sub text-[0.68rem] mb-4">The loaf</legend>
+    <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+      <span>
+        <input type="radio" name="loaves" value="1" checked={values.loaves !== '2'} class="sr-only" />
+        <span class="block text-sm font-semibold">One loaf a week</span>
+        <span class="mt-1 block text-xs opacity-70">The usual drop. A country sourdough boule, every {business.deliveryDay}.</span>
+      </span>
+      <span class="shrink-0 text-sm font-semibold">{formatPrice(products.loaf.price)}</span>
+    </label>
+    <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+      <span>
+        <input type="radio" name="loaves" value="2" checked={values.loaves === '2'} class="sr-only" />
+        <span class="block text-sm font-semibold">Two loaves a week</span>
+        <span class="mt-1 block text-xs opacity-70">For a fuller table, or to freeze one for midweek toast.</span>
+      </span>
+      <span class="shrink-0 text-sm font-semibold">{formatPrice(products.loaf.price * 2)}</span>
+    </label>
+  </fieldset>
+
+  <fieldset class="space-y-3">
+    <legend class="wordmark-sub text-[0.68rem] mb-4">Add-ons</legend>
+    <p class="text-sm text-ink-muted -mt-2 mb-3">You can change these from week to week.</p>
+    <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+      <span>
+        <input type="checkbox" name="cookies" value="yes" checked={checked('cookies')} class="sr-only" />
+        <span class="block text-sm font-semibold">{products.cookies.name}</span>
+        <span class="mt-1 block text-xs opacity-70">{products.cookies.unit}</span>
+      </span>
+      <span class="shrink-0 text-sm font-semibold">{formatPrice(products.cookies.price)}</span>
+    </label>
+    <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+      <span>
+        <input type="checkbox" name="rolls" value="yes" checked={checked('rolls')} class="sr-only" />
+        <span class="block text-sm font-semibold">{products.rolls.name}</span>
+        <span class="mt-1 block text-xs opacity-70">{products.rolls.unit}</span>
+      </span>
+      <span class="shrink-0 text-sm font-semibold">{formatPrice(products.rolls.price)}</span>
+    </label>
+  </fieldset>
+
+  <div class:list={['grid gap-6', compact ? '' : 'sm:grid-cols-2']}>
+    <label class="block">
+      <span class="wordmark-sub text-[0.62rem]">Name</span>
+      <input class="input" type="text" name="name" required autocomplete="name" value={values.name ?? ''} />
+    </label>
+    <label class="block">
+      <span class="wordmark-sub text-[0.62rem]">Phone</span>
+      <input class="input" type="tel" name="phone" required autocomplete="tel" value={values.phone ?? ''} />
+    </label>
+    <label class="block sm:col-span-2">
+      <span class="wordmark-sub text-[0.62rem]">Email</span>
+      <input class="input" type="email" name="email" required autocomplete="email" value={values.email ?? ''} />
+    </label>
+    <label class="block sm:col-span-2">
+      <span class="wordmark-sub text-[0.62rem]">Delivery address</span>
+      <input class="input" type="text" name="address" required autocomplete="street-address" value={values.address ?? ''} />
+    </label>
+    <label class="block">
+      <span class="wordmark-sub text-[0.62rem]">Postcode</span>
+      <input class="input" type="text" name="postcode" required autocomplete="postal-code" value={values.postcode ?? ''} />
+    </label>
+    <label class="block">
+      <span class="wordmark-sub text-[0.62rem]">First delivery</span>
+      <input class="input" type="date" name="start" value={values.start ?? ''} />
+    </label>
+    <label class="block">
+      <span class="wordmark-sub text-[0.62rem]">Password</span>
+      <input class="input" type="password" name="password" required autocomplete="new-password" minlength="8" />
+    </label>
+    <label class="block">
+      <span class="wordmark-sub text-[0.62rem]">Confirm password</span>
+      <input class="input" type="password" name="confirm" required autocomplete="new-password" minlength="8" />
+    </label>
+    <label class="block sm:col-span-2">
+      <span class="wordmark-sub text-[0.62rem]">Notes</span>
+      <textarea class="input min-h-24 resize-y" name="notes" placeholder="Gate codes, allergies, extra loaves for a week...">{values.notes ?? ''}</textarea>
+    </label>
+  </div>
+
+  <div class="flex flex-col gap-4 border-t border-ink pt-6 sm:flex-row sm:items-end sm:justify-between">
+    <p class="text-sm">
+      <span class="wordmark-sub block text-[0.62rem] mb-2">From</span>
+      <span id="subscribe-total" class="text-3xl font-extrabold tracking-tight">{formatPrice(products.loaf.price)}</span>
+      <span class="text-ink-muted"> / week</span>
+    </p>
+    <button type="submit" class="btn-fill">Create account</button>
+  </div>
+  <p class="text-xs text-ink-muted">Catherine will confirm your first {business.deliveryDay} drop. You can pause, skip or change add-ons from your account.</p>
+</form>
+
+<script>
+  const form = document.getElementById('subscribe-form') as HTMLFormElement | null;
+  if (form) {
+    const loafPrice = Number(form.dataset.loaf);
+    const cookiesPrice = Number(form.dataset.cookies);
+    const rollsPrice = Number(form.dataset.rolls);
+    const totalEl = document.getElementById('subscribe-total');
+    const money = (n: number) =>
+      new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(n);
+
+    const update = () => {
+      const loaves = Number((form.querySelector('input[name="loaves"]:checked') as HTMLInputElement | null)?.value || 1);
+      const cookies = (form.querySelector('input[name="cookies"]') as HTMLInputElement | null)?.checked;
+      const rolls = (form.querySelector('input[name="rolls"]') as HTMLInputElement | null)?.checked;
+      let total = loafPrice * loaves;
+      if (cookies) total += cookiesPrice;
+      if (rolls) total += rollsPrice;
+      if (totalEl) totalEl.textContent = money(total);
+    };
+
+    form.addEventListener('change', update);
+    update();
+  }
+</script>

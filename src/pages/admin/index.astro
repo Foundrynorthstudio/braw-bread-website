@@ -1,0 +1,126 @@
+---
+export const prerender = false;
+
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { addDaysIso, formatLongDate, nextFridayOnOrAfter, todayIso } from '../../lib/dates';
+import { getCustomerById, listSubscriptionsByStatus } from '../../lib/db';
+import { ensureDeliveriesForDate, itemsLabel, setDeliveryStatus } from '../../lib/subscriptions';
+import { listDeliveriesForDate } from '../../lib/db';
+import type { DeliveryStatus } from '../../lib/types';
+
+const requested = Astro.url.searchParams.get('date') || nextFridayOnOrAfter(todayIso());
+const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : nextFridayOnOrAfter(todayIso());
+const prev = addDaysIso(date, -7);
+const next = addDaysIso(date, 7);
+let notice = Astro.url.searchParams.get('notice') || '';
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  const id = String(form.get('id') ?? '');
+  const returnDate = String(form.get('date') ?? date);
+  try {
+    if (action === 'status') {
+      const status = String(form.get('status') ?? '') as DeliveryStatus;
+      setDeliveryStatus(id, status);
+      notice = 'Delivery updated.';
+    }
+  } catch (err) {
+    error = err instanceof Error ? err.message : 'Could not update that delivery.';
+  }
+  const params = new URLSearchParams({ date: returnDate });
+  if (notice) params.set('notice', notice);
+  if (error) params.set('error', error);
+  return Astro.redirect(`/admin?${params.toString()}`);
+}
+
+ensureDeliveriesForDate(date);
+const deliveries = listDeliveriesForDate(date);
+const pending = listSubscriptionsByStatus('pending').map((sub) => ({
+  ...sub,
+  customer: getCustomerById(sub.customerId),
+}));
+const due = deliveries.filter((row) => row.status === 'scheduled' || row.status === 'packed' || row.status === 'out').length;
+---
+
+<AdminLayout title="This week | Braw Bread bakehouse" notice={notice} error={error}>
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="wordmark-sub text-[0.68rem] text-ink-muted">The round</p>
+      <h1 class="mt-2 text-3xl font-extrabold uppercase tracking-[0.08em]">{formatLongDate(date)}</h1>
+      <p class="mt-2 text-sm text-ink-muted">{due} still to go on this drop.</p>
+    </div>
+    <div class="flex gap-2">
+      <a href={`/admin?date=${prev}`} class="btn-ghost !px-3 !py-2">Previous</a>
+      <a href="/admin" class="btn-ghost !px-3 !py-2">Upcoming</a>
+      <a href={`/admin?date=${next}`} class="btn-ghost !px-3 !py-2">Next</a>
+    </div>
+  </div>
+
+  {pending.length > 0 && (
+    <section class="mt-10 border border-ink p-5">
+      <h2 class="text-lg font-extrabold uppercase tracking-[0.1em]">Waiting to confirm</h2>
+      <ul class="mt-4 space-y-3 text-sm">
+        {pending.map((item) => (
+          <li class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              <span class="font-semibold">{item.customer?.name}</span>
+              <span class="text-ink-muted"> - {item.customer?.postcode} - {itemsLabel(item.loaves, item.cookies, item.rolls)}</span>
+            </span>
+            {item.customer && (
+              <a href={`/admin/customers/${item.customer.id}`} class="underline underline-offset-4">Open</a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="mt-10 overflow-x-auto border border-ink">
+    {deliveries.length === 0 ? (
+      <p class="p-6 text-sm text-ink-muted">No deliveries on this date yet.</p>
+    ) : (
+      <table class="w-full min-w-[720px] text-left text-sm">
+        <thead class="border-b border-ink bg-cream-deep text-[0.65rem] font-semibold uppercase tracking-[0.16em]">
+          <tr>
+            <th class="px-4 py-3">Customer</th>
+            <th class="px-4 py-3">Order</th>
+            <th class="px-4 py-3">Address</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3">Update</th>
+          </tr>
+        </thead>
+        <tbody>
+          {deliveries.map((row) => (
+            <tr class="border-b border-ink/20 last:border-0">
+              <td class="px-4 py-3 align-top">
+                <a href={`/admin/customers/${row.customerId}`} class="font-semibold underline-offset-4 hover:underline">{row.name}</a>
+                <div class="text-ink-muted">{row.phone}</div>
+                <div class="text-ink-muted">{row.email}</div>
+              </td>
+              <td class="px-4 py-3 align-top">{itemsLabel(row.loaves, row.cookies, row.rolls)}</td>
+              <td class="px-4 py-3 align-top">
+                <div>{row.address}</div>
+                <div>{row.postcode}</div>
+              </td>
+              <td class="px-4 py-3 align-top uppercase tracking-[0.12em] text-[0.65rem]">{row.status}</td>
+              <td class="px-4 py-3 align-top">
+                <form method="post" class="flex flex-wrap gap-1">
+                  <input type="hidden" name="action" value="status" />
+                  <input type="hidden" name="id" value={row.id} />
+                  <input type="hidden" name="date" value={date} />
+                  <button class="border border-ink px-2 py-1 text-[0.65rem] uppercase tracking-[0.12em]" name="status" value="packed">Packed</button>
+                  <button class="border border-ink px-2 py-1 text-[0.65rem] uppercase tracking-[0.12em]" name="status" value="out">Out</button>
+                  <button class="border border-ink px-2 py-1 text-[0.65rem] uppercase tracking-[0.12em]" name="status" value="delivered">Done</button>
+                  <button class="border border-ink px-2 py-1 text-[0.65rem] uppercase tracking-[0.12em]" name="status" value="skipped">Skip</button>
+                  <button class="border border-ink px-2 py-1 text-[0.65rem] uppercase tracking-[0.12em]" name="status" value="failed">Failed</button>
+                </form>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </section>
+</AdminLayout>

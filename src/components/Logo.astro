@@ -1,0 +1,27 @@
+---
+interface Props {
+  variant?: 'mark' | 'horizontal' | 'stacked' | 'circle';
+  invert?: boolean;
+  class?: string;
+  alt?: string;
+}
+
+const { variant = 'horizontal', invert = false, class: className = '', alt = 'Braw Bread' } = Astro.props;
+
+const assets = {
+  mark: { src: '/brand/logo-icon.svg', width: 283, height: 283 },
+  circle: { src: '/brand/logo-icon.svg', width: 283, height: 283 },
+  horizontal: { src: '/brand/logo-horizontal.svg', width: 283, height: 129 },
+  stacked: { src: '/brand/logo-vertical.svg', width: 283, height: 283 },
+} as const;
+
+const asset = assets[variant];
+---
+
+<img
+  src={asset.src}
+  alt={alt}
+  width={asset.width}
+  height={asset.height}
+  class:list={['object-contain', invert && 'invert', className]}
+/>

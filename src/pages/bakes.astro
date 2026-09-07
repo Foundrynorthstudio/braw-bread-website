@@ -1,0 +1,73 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { formatPrice, products } from '../data/site';
+
+const bakes = [
+  {
+    ...products.loaf,
+    kicker: 'Every week',
+    extra: 'Long ferment, baked hot, wrapped so the crust stays lively until you tear it.',
+    cta: 'Add to a subscription',
+    href: '/subscribe',
+    style: 'fill' as const,
+  },
+  {
+    ...products.cookies,
+    kicker: 'Add-on',
+    extra: 'Packed ready for the tin or the school run.',
+    cta: 'Add cookies',
+    href: '/subscribe',
+    style: 'ghost' as const,
+  },
+  {
+    ...products.rolls,
+    kicker: 'Add-on',
+    extra: 'Best eaten warm - a few minutes in a low oven brings the glaze back to life.',
+    cta: 'Add cinnamon rolls',
+    href: '/subscribe',
+    style: 'ghost' as const,
+  },
+];
+---
+
+<Layout
+  title="The bakes | Braw Bread"
+  description="Weekly sourdough loaves, with cookie boxes and cinnamon rolls as add-ons. Naturally leavened, baked the morning they are delivered."
+>
+  <section class="px-5 py-16 sm:px-8 sm:py-20">
+    <div class="mx-auto max-w-6xl">
+      <p class="wordmark-sub text-[0.7rem] text-ink-muted">The bakes</p>
+      <h1 class="mt-4 max-w-2xl text-4xl font-extrabold uppercase tracking-[0.08em] sm:text-5xl">
+        Bread first. Treats when you want them.
+      </h1>
+      <p class="mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
+        The subscription is built around a weekly sourdough loaf. Cookies and cinnamon rolls ride along on the same drop.
+      </p>
+    </div>
+  </section>
+
+  {bakes.map((bake, index) => (
+    <section id={bake.id} class="border-t border-ink">
+      <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 md:grid-cols-2">
+        <div class:list={['overflow-hidden border border-ink', index === 1 && 'md:order-2']}>
+          <img
+            src={bake.image}
+            alt={bake.imageAlt}
+            width="775"
+            height="1024"
+            class="aspect-[4/5] w-full object-cover"
+          />
+        </div>
+        <div class:list={[index === 1 && 'md:order-1']}>
+          <p class="wordmark-sub text-[0.68rem] text-ink-muted">{bake.kicker}</p>
+          <h2 class="mt-3 text-3xl font-extrabold uppercase tracking-[0.1em]">{bake.name}</h2>
+          <p class="mt-5 text-base leading-relaxed text-ink-muted">{bake.detail} {bake.extra}</p>
+          <p class="mt-6 text-lg font-semibold">{formatPrice(bake.price)} / {bake.unit}</p>
+          <a href={bake.href} class:list={[bake.style === 'fill' ? 'btn-fill' : 'btn-ghost', 'mt-8']}>
+            {bake.cta}
+          </a>
+        </div>
+      </div>
+    </section>
+  ))}
+</Layout>

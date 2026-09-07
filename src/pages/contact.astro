@@ -1,0 +1,66 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { business } from '../data/site';
+---
+
+<Layout
+  title="Contact | Braw Bread"
+  description="Get in touch with Braw Bread about weekly sourdough deliveries, cookies and cinnamon rolls."
+>
+  <section class="px-5 py-16 sm:px-8 sm:py-20">
+    <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-2">
+      <div>
+        <p class="wordmark-sub text-[0.7rem] text-ink-muted">Contact</p>
+        <h1 class="mt-4 text-4xl font-extrabold uppercase tracking-[0.08em]">Write to the bakehouse</h1>
+        <p class="mt-6 max-w-md text-base leading-relaxed text-ink-muted">
+          Questions about delivery, a pause, or an extra box of rolls - send a note. For a weekly loaf, the subscribe form is the shortest path.
+        </p>
+        <p class="mt-8 text-sm">
+          <a href={`mailto:${business.email}`} class="font-semibold underline underline-offset-4">{business.email}</a>
+        </p>
+      </div>
+
+      <form
+        name="contact"
+        method="POST"
+        data-netlify="true"
+        netlify-honeypot="bot-field"
+        class="border border-ink p-6 sm:p-10 space-y-6"
+        id="contact-form"
+      >
+        <input type="hidden" name="form-name" value="contact" />
+        <p class="hidden">
+          <label>Do not fill this out <input name="bot-field" /></label>
+        </p>
+        <label class="block">
+          <span class="wordmark-sub text-[0.62rem]">Name</span>
+          <input class="input" type="text" name="name" required autocomplete="name" />
+        </label>
+        <label class="block">
+          <span class="wordmark-sub text-[0.62rem]">Email</span>
+          <input class="input" type="email" name="email" required autocomplete="email" />
+        </label>
+        <label class="block">
+          <span class="wordmark-sub text-[0.62rem]">Message</span>
+          <textarea class="input min-h-32 resize-y" name="message" required></textarea>
+        </label>
+        <button type="submit" class="btn-fill w-full sm:w-auto">Send</button>
+        <p id="contact-success" class="hidden border border-ink bg-cream-deep px-4 py-3 text-sm">
+          Thank you. We will write back shortly.
+        </p>
+      </form>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const success = document.getElementById('contact-success');
+  form?.addEventListener('submit', (event) => {
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      event.preventDefault();
+      success?.classList.remove('hidden');
+      form.reset();
+    }
+  });
+</script>

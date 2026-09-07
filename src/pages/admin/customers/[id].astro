@@ -1,0 +1,130 @@
+---
+export const prerender = false;
+
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { formatLongDate } from '../../../lib/dates';
+import { getCustomerById, listDeliveriesForCustomer, updateCustomer } from '../../../lib/db';
+import {
+  activateSubscription,
+  cancelSubscription,
+  digitsOnly,
+  itemsLabel,
+  pauseSubscription,
+  resumeSubscription,
+  weeklyTotalLabel,
+} from '../../../lib/subscriptions';
+import { getSubscriptionByCustomerId } from '../../../lib/db';
+
+const id = Astro.params.id ?? '';
+const customer = getCustomerById(id);
+if (!customer) return Astro.redirect('/admin/customers');
+
+let notice = Astro.url.searchParams.get('notice') || '';
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  try {
+    if (action === 'profile') {
+      const name = String(form.get('name') ?? '').trim();
+      const phone = String(form.get('phone') ?? '').trim();
+      const email = String(form.get('email') ?? '').trim().toLowerCase();
+      const address = String(form.get('address') ?? '').trim();
+      const postcode = String(form.get('postcode') ?? '').trim().toUpperCase();
+      const notes = String(form.get('notes') ?? '').trim();
+      const adminNotes = String(form.get('adminNotes') ?? '').trim();
+      if (name.length < 2) throw new Error('Name is required.');
+      if (digitsOnly(phone).length < 10) throw new Error('Phone number looks short.');
+      if (!email.includes('@')) throw new Error('Email looks wrong.');
+      updateCustomer(id, { name, phone, email, address, postcode, notes, adminNotes });
+      notice = 'Customer saved.';
+    } else if (action === 'activate') activateSubscription(id);
+    else if (action === 'pause') pauseSubscription(id);
+    else if (action === 'resume') resumeSubscription(id);
+    else if (action === 'cancel') cancelSubscription(id);
+    if (action !== 'profile' && !notice) notice = 'Subscription updated.';
+  } catch (err) {
+    error = err instanceof Error ? err.message : 'Could not save that.';
+  }
+  if (notice && !error) {
+    return Astro.redirect(`/admin/customers/${id}?notice=${encodeURIComponent(notice)}`);
+  }
+}
+
+const fresh = getCustomerById(id)!;
+const subscription = getSubscriptionByCustomerId(id);
+const deliveries = listDeliveriesForCustomer(id, 24);
+---
+
+<AdminLayout title={`${fresh.name} | Braw Bread bakehouse`} notice={notice} error={error}>
+  <p class="text-sm"><a href="/admin/customers" class="underline underline-offset-4">All customers</a></p>
+  <h1 class="mt-4 text-3xl font-extrabold uppercase tracking-[0.08em]">{fresh.name}</h1>
+  <p class="mt-2 text-sm text-ink-muted">{fresh.email} / {fresh.phone}</p>
+
+  <div class="mt-10 grid gap-10 lg:grid-cols-2">
+    <section class="border border-ink p-6">
+      <h2 class="wordmark-sub text-[0.62rem]">Details</h2>
+      <form method="post" class="mt-6 space-y-5">
+        <input type="hidden" name="action" value="profile" />
+        <label class="block"><span class="wordmark-sub text-[0.62rem]">Name</span><input class="input" name="name" required value={fresh.name} /></label>
+        <label class="block"><span class="wordmark-sub text-[0.62rem]">Phone</span><input class="input" name="phone" required value={fresh.phone} /></label>
+        <label class="block"><span class="wordmark-sub text-[0.62rem]">Email</span><input class="input" type="email" name="email" required value={fresh.email} /></label>
+        <label class="block"><span class="wordmark-sub text-[0.62rem]">Address</span><input class="input" name="address" required value={fresh.address} /></label>
+        <label class="block"><span class="wordmark-sub text-[0.62rem]">Postcode</span><input class="input" name="postcode" required value={fresh.postcode} /></label>
+        <label class="block"><span class="wordmark-sub text-[0.62rem]">Customer notes</span><textarea class="input min-h-20" name="notes">{fresh.notes}</textarea></label>
+        <label class="block"><span class="wordmark-sub text-[0.62rem]">Bakehouse notes</span><textarea class="input min-h-20" name="adminNotes">{fresh.adminNotes}</textarea></label>
+        <button class="btn-fill" type="submit">Save</button>
+      </form>
+    </section>
+
+    <section class="border border-ink p-6">
+      <h2 class="wordmark-sub text-[0.62rem]">Subscription</h2>
+      {subscription ? (
+        <div class="mt-6 space-y-2 text-sm">
+          <p class="text-lg font-extrabold uppercase tracking-[0.08em]">{subscription.status}</p>
+          <p>{itemsLabel(subscription.loaves, subscription.cookies, subscription.rolls)}</p>
+          <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls)}</p>
+          <p>Starts {formatLongDate(subscription.startDate)}</p>
+        </div>
+      ) : (
+        <p class="mt-6 text-sm text-ink-muted">No subscription on this account.</p>
+      )}
+      {subscription && (
+        <div class="mt-8 flex flex-wrap gap-2">
+          {subscription.status === 'pending' && (
+            <form method="post"><input type="hidden" name="action" value="activate" /><button class="btn-fill" type="submit">Confirm drop</button></form>
+          )}
+          {subscription.status === 'active' && (
+            <form method="post"><input type="hidden" name="action" value="pause" /><button class="btn-ghost" type="submit">Pause</button></form>
+          )}
+          {subscription.status === 'paused' && (
+            <form method="post"><input type="hidden" name="action" value="resume" /><button class="btn-fill" type="submit">Resume</button></form>
+          )}
+          {subscription.status !== 'cancelled' && (
+            <form method="post"><input type="hidden" name="action" value="cancel" /><button class="btn-ghost" type="submit">Cancel</button></form>
+          )}
+        </div>
+      )}
+    </section>
+  </div>
+
+  <section class="mt-10 border border-ink">
+    <h2 class="border-b border-ink px-6 py-4 text-sm font-extrabold uppercase tracking-[0.12em]">Deliveries</h2>
+    {deliveries.length === 0 ? (
+      <p class="p-6 text-sm text-ink-muted">No deliveries yet.</p>
+    ) : (
+      <ul class="divide-y divide-ink/15 text-sm">
+        {deliveries.map((item) => (
+          <li class="flex items-start justify-between gap-4 px-6 py-3">
+            <span>
+              <span class="block font-semibold">{formatLongDate(item.date)}</span>
+              <span class="text-ink-muted">{itemsLabel(item.loaves, item.cookies, item.rolls)}</span>
+            </span>
+            <span class="text-[0.65rem] uppercase tracking-[0.14em]">{item.status}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</AdminLayout>

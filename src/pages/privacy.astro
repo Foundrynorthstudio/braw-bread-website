@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { business } from '../data/site';
+---
+
+<Layout title="Privacy | Braw Bread" description="How Braw Bread uses the details you share when you subscribe or get in touch.">
+  <section class="px-5 py-16 sm:px-8 sm:py-20">
+    <div class="mx-auto max-w-2xl space-y-6 text-sm leading-relaxed text-ink-muted">
+      <h1 class="text-3xl font-extrabold uppercase tracking-[0.08em] text-ink">Privacy</h1>
+      <p>
+        When you create an account or write to {business.name}, we store your name, phone number, email and delivery address so we can pack the round, drop the bread, and let you manage your subscription.
+      </p>
+      <p>
+        We do not sell your details. You can update them in your account, or ask us to delete what we hold by emailing {business.email}.
+      </p>
+    </div>
+  </section>
+</Layout>

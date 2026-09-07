@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { business } from '../data/site';
+---
+
+<Layout title="Terms | Braw Bread" description="Terms for Braw Bread weekly sourdough subscriptions and baked goods.">
+  <section class="px-5 py-16 sm:px-8 sm:py-20">
+    <div class="mx-auto max-w-2xl space-y-6 text-sm leading-relaxed text-ink-muted">
+      <h1 class="text-3xl font-extrabold uppercase tracking-[0.08em] text-ink">Terms</h1>
+      <p>
+        A subscription with {business.name} is a standing weekly order for sourdough, with optional add-ons. Requesting a place on this website is an enquiry until we confirm your first delivery.
+      </p>
+      <p>
+        Please tell us before bake day if you need to skip, pause or cancel. Fresh bread is baked to order and cannot always be held if notice is late.
+      </p>
+      <p>
+        Allergens: our bakes contain gluten. Cookies and cinnamon rolls contain gluten, and typically dairy, eggs and other allergens. Ask if you need a full list before ordering.
+      </p>
+    </div>
+  </section>
+</Layout>

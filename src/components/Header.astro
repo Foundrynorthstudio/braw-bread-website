@@ -1,0 +1,78 @@
+---
+import Logo from './Logo.astro';
+import { nav } from '../data/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur-md">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+    <a href="/" class="text-ink" aria-label="Braw Bread home">
+      <Logo variant="horizontal" class="h-16 w-auto sm:h-20 lg:h-24" alt="" />
+    </a>
+
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Primary">
+      {nav.map((item) => (
+        <a
+          href={item.href}
+          class:list={[
+            'px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.18em] transition',
+            isActive(item.href) ? 'text-ink' : 'text-ink-muted hover:text-ink',
+          ]}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <a href="/account" class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-ink-muted hover:text-ink sm:inline">Account</a>
+      <a href="/subscribe" class="btn-fill !px-4 !py-2.5 hidden sm:inline-flex">Subscribe</a>
+      <button
+        type="button"
+        id="menu-btn"
+        class="inline-flex h-10 w-10 items-center justify-center border border-ink lg:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Open menu"
+      >
+        <span class="sr-only">Menu</span>
+        <svg id="menu-icon-open" class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+        </svg>
+        <svg id="menu-icon-close" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <nav id="mobile-nav" class="hidden border-t border-ink/10 px-5 py-5 lg:hidden" aria-label="Mobile">
+    <div class="flex flex-col gap-1">
+      {nav.map((item) => (
+        <a href={item.href} class="py-3 text-sm font-semibold uppercase tracking-[0.18em]">
+          {item.label}
+        </a>
+      ))}
+      <a href="/account" class="py-3 text-sm font-semibold uppercase tracking-[0.18em]">Account</a>
+      <a href="/subscribe" class="btn-fill mt-3 w-full">Subscribe</a>
+      <a href="/contact" class="btn-ghost mt-2 w-full">Contact</a>
+    </div>
+  </nav>
+</header>
+
+<script>
+  const btn = document.getElementById('menu-btn');
+  const nav = document.getElementById('mobile-nav');
+  const openIcon = document.getElementById('menu-icon-open');
+  const closeIcon = document.getElementById('menu-icon-close');
+
+  btn?.addEventListener('click', () => {
+    const open = nav?.classList.toggle('hidden') === false;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    openIcon?.classList.toggle('hidden', open);
+    closeIcon?.classList.toggle('hidden', !open);
+  });
+</script>

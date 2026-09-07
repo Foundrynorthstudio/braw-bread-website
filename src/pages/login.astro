@@ -1,0 +1,54 @@
+---
+export const prerender = false;
+
+import Layout from '../layouts/Layout.astro';
+import Logo from '../components/Logo.astro';
+import { createCustomerSession, readCustomerSession } from '../lib/auth';
+import { getCustomerByEmail } from '../lib/db';
+import { verifyPassword } from '../lib/passwords';
+
+if (readCustomerSession(Astro.cookies)) {
+  return Astro.redirect('/account');
+}
+
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const email = String(form.get('email') ?? '').trim().toLowerCase();
+  const password = String(form.get('password') ?? '');
+  const customer = getCustomerByEmail(email);
+  if (!customer || !verifyPassword(password, customer.passwordHash)) {
+    error = 'Those details were not recognised.';
+  } else {
+    createCustomerSession(Astro.cookies, customer.id);
+    const next = Astro.url.searchParams.get('next') || '/account';
+    return Astro.redirect(next.startsWith('/') ? next : '/account');
+  }
+}
+---
+
+<Layout title="Log in | Braw Bread" description="Log in to manage your Braw Bread subscription." noindex>
+  <section class="px-5 py-16 sm:px-8 sm:py-24">
+    <div class="mx-auto max-w-md border border-ink p-6 sm:p-10">
+      <Logo variant="mark" class="h-16 w-16" />
+      <p class="wordmark-sub mt-8 text-[0.7rem] text-ink-muted">Account</p>
+      <h1 class="mt-4 text-3xl font-extrabold uppercase tracking-[0.08em]">Log in</h1>
+      <p class="mt-4 text-sm text-ink-muted">Manage your weekly loaf, add-ons and delivery details. Local dummy login: username 1, password 1234.</p>
+      {error && <p class="mt-6 border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
+      <form method="post" class="mt-8 space-y-6">
+        <label class="block">
+          <span class="wordmark-sub text-[0.62rem]">Username</span>
+          <input class="input" type="text" name="email" required autocomplete="username" />
+        </label>
+        <label class="block">
+          <span class="wordmark-sub text-[0.62rem]">Password</span>
+          <input class="input" type="password" name="password" required autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn-fill w-full">Log in</button>
+      </form>
+      <p class="mt-6 text-sm text-ink-muted">
+        New here? <a href="/subscribe" class="font-semibold underline underline-offset-4">Start a subscription</a>
+      </p>
+    </div>
+  </section>
+</Layout>
