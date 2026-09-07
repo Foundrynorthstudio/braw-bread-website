@@ -1,43 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { business } from '../data/site';
-
-const faqs = [
-  {
-    q: 'What day does the bread arrive?',
-    a: `Deliveries are on ${business.deliveryDay}s. ${business.deliveryNote}`,
-  },
-  {
-    q: 'Can I skip a week?',
-    a: 'Yes. Log in to your account and skip the next week, or pause if you are away for longer.',
-  },
-  {
-    q: 'Do I have to take cookies or cinnamon rolls every week?',
-    a: 'No. The loaf is the standing order. Treats are extras - add them when you subscribe, or change them later in your account.',
-  },
-  {
-    q: 'How do I change my order?',
-    a: 'Log in to your account to update loaves, cookies and cinnamon rolls, skip a week, pause, or change your address and phone number.',
-  },
-  {
-    q: 'How do I pay?',
-    a: 'For now, requesting a subscription holds your place. We will confirm payment details when we write back about your first drop.',
-  },
-  {
-    q: 'Is the bread suitable for freezing?',
-    a: 'Yes. Slice the loaf once it is fully cool, freeze, and toast from frozen. Cinnamon rolls reheat well in a low oven.',
-  },
-  {
-    q: 'Do you deliver everywhere?',
-    a: `${business.areaServed}. If you are unsure whether your postcode is on the round, send a note on the contact page.`,
-  },
-];
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { faqs } from '../data/faqs';
+import { faqJsonLd } from '../lib/seo';
 ---
 
 <Layout
-  title="FAQ | Braw Bread"
-  description="Questions about Braw Bread weekly sourdough subscriptions, deliveries, cookies and cinnamon rolls."
+  title="Sourdough Delivery FAQ | Braw Bread"
+  description="Answers about Braw Bread weekly sourdough subscriptions in Scotland: choosing a delivery day, skipping a week, cookies, cinnamon rolls and changing your order."
+  crumbs={[{ name: 'FAQ', path: '/faq' }]}
+  jsonLd={faqJsonLd()}
 >
+  <Breadcrumbs items={[{ name: 'FAQ' }]} />
   <section class="px-5 py-16 sm:px-8 sm:py-20">
     <div class="mx-auto max-w-3xl">
       <p class="wordmark-sub text-[0.7rem] text-ink-muted">FAQ</p>

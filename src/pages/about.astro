@@ -1,26 +1,64 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Logo from '../components/Logo.astro';
 ---
 
 <Layout
-  title="About | Braw Bread"
-  description="Braw Bread is a small bakehouse making weekly sourdough, cookies and cinnamon rolls for local delivery."
+  title="About Catherine and the Bakehouse | Braw Bread"
+  description="Braw Bread is Catherine's home bakehouse. She has baked all her adult life, learned from her mum Mary, and has been feeding her sourdough starter Bertha since Christmas 2025."
+  crumbs={[{ name: 'About', path: '/about' }]}
+  pageType="AboutPage"
 >
+  <Breadcrumbs items={[{ name: 'About' }]} />
   <section class="px-5 py-16 sm:px-8 sm:py-20">
     <div class="mx-auto max-w-3xl">
       <Logo variant="stacked" class="mx-auto h-36 w-auto" />
       <div class="rule mx-auto mt-12 w-10"></div>
-      <h1 class="mt-10 text-center text-4xl font-extrabold uppercase tracking-[0.08em]">A small bakehouse</h1>
+      <p class="wordmark-sub mt-10 text-center text-[0.7rem] text-ink-muted">The baker</p>
+      <h1 class="mt-4 text-center text-4xl font-extrabold uppercase tracking-[0.08em]">Catherine's bakehouse</h1>
       <div class="mt-10 space-y-6 text-base leading-relaxed text-ink-muted">
         <p>
           <em class="text-ink not-italic font-semibold">Braw</em> is an old Scots word for something fine, handsome, excellent. That is the standard for the loaf: a dark blistered crust, a tender crumb, and enough tang to earn its keep on the table all week.
         </p>
         <p>
-          This is not a cafe and it is not a supermarket loaf. It is a weekly bake, mixed in small batches and delivered the morning it comes out of the oven. Subscriptions keep the rhythm honest - we know how much dough to mix, you know bread is coming.
+          The baker is Catherine - wife to Jeremie, mummy to Theo and Millie, and a keen baker for all of her adult life. She learned from her mum Mary, the family's own Mary Berry, and has been mixing, proving and feeding dough ever since.
+        </p>
+        <p>
+          This is not a cafe and it is not a supermarket loaf. It is a home bakery, mixed in small batches and delivered the morning it comes out of the oven. Subscriptions keep the rhythm honest - Catherine knows how much dough to mix, you know bread is coming.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-y border-ink bg-cream-deep">
+    <div class="mx-auto max-w-3xl px-5 py-16 sm:px-8">
+      <p class="wordmark-sub text-[0.7rem] text-ink-muted">The starters</p>
+      <h2 class="mt-4 text-3xl font-extrabold uppercase tracking-[0.08em]">Bertha and Big Bertha</h2>
+      <div class="mt-8 space-y-6 text-base leading-relaxed text-ink-muted">
+        <p>
+          Catherine has been growing her sourdough starter since Christmas 2025. She is affectionately known as Bertha, and she gives birth to every loaf that leaves the house.
+        </p>
+        <p>
+          Big Bertha is the big jar used for the week's bakes. Both are treated like members of the family - fed, minded and kept lively so the home bakery keeps ticking over.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="px-5 py-16 sm:px-8 sm:py-20">
+    <div class="mx-auto max-w-3xl">
+      <p class="wordmark-sub text-[0.7rem] text-ink-muted">The taste testers</p>
+      <h2 class="mt-4 text-3xl font-extrabold uppercase tracking-[0.08em]">It started with gifts</h2>
+      <div class="mt-8 space-y-6 text-base leading-relaxed text-ink-muted">
+        <p>
+          Jeremie, Theo and Millie are the in-house taste testers. The whole thing began to grow - like the starter - when Catherine started gifting loaves to friends and family.
         </p>
         <p>
           Alongside the sourdough there are cookies and cinnamon rolls. They are extras, not the point, but they are made with the same care: butter, time, and no shortcuts that show up in the taste.
+        </p>
+        <p class="text-ink font-semibold">
+          We need more people to bake for.
         </p>
       </div>
       <div class="mt-12 flex justify-center gap-3">

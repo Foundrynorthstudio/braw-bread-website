@@ -270,6 +270,13 @@ export function listActiveSubscriptions() {
   return rows.map(mapSubscription);
 }
 
+export function listSubscriptionsHoldingSlots() {
+  const rows = getDb()
+    .prepare(`SELECT * FROM subscriptions WHERE status IN ('pending', 'active') ORDER BY created_at`)
+    .all() as Record<string, unknown>[];
+  return rows.map(mapSubscription);
+}
+
 export function getDeliveryByCustomerAndDate(customerId: string, date: string) {
   const row = getDb()
     .prepare('SELECT * FROM deliveries WHERE customer_id = ? AND date = ?')

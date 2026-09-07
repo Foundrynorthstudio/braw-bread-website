@@ -15,6 +15,24 @@ html {
   scroll-behavior: smooth;
 }
 
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--color-ink);
+  color: var(--color-cream);
+  padding: 0.7rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
 body {
   background-color: var(--color-cream);
   color: var(--color-ink);
@@ -115,4 +133,44 @@ body::after {
 .btn-ghost:hover {
   background: var(--color-ink);
   color: var(--color-cream);
+}
+
+.tale-body {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: var(--color-ink-muted);
+}
+
+.tale-body > * + * {
+  margin-top: 1.25rem;
+}
+
+.tale-body h2 {
+  margin-top: 2.4rem;
+  color: var(--color-ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tale-body p,
+.tale-body li {
+  max-width: 42rem;
+}
+
+.tale-body a {
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.tale-body ul,
+.tale-body ol {
+  padding-left: 1.2rem;
+}
+
+.tale-body li + li {
+  margin-top: 0.45rem;
 }

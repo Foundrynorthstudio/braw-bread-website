@@ -1,9 +1,15 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { business } from '../data/site';
 ---
 
-<Layout title="Privacy | Braw Bread" description="How Braw Bread uses the details you share when you subscribe or get in touch.">
+<Layout
+  title="Privacy Policy | Braw Bread"
+  description="How Braw Bread uses the name, phone, email and delivery address you share when you subscribe or get in touch."
+  crumbs={[{ name: 'Privacy', path: '/privacy' }]}
+>
+  <Breadcrumbs items={[{ name: 'Privacy' }]} />
   <section class="px-5 py-16 sm:px-8 sm:py-20">
     <div class="mx-auto max-w-2xl space-y-6 text-sm leading-relaxed text-ink-muted">
       <h1 class="text-3xl font-extrabold uppercase tracking-[0.08em] text-ink">Privacy</h1>

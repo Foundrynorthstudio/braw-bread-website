@@ -1,19 +1,23 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { business } from '../data/site';
 ---
 
 <Layout
-  title="Contact | Braw Bread"
-  description="Get in touch with Braw Bread about weekly sourdough deliveries, cookies and cinnamon rolls."
+  title="Contact Braw Bread | Weekly Sourdough Delivery"
+  description="Write to Braw Bread about weekly sourdough deliveries, a pause, or an extra dozen cookies and cinnamon rolls."
+  crumbs={[{ name: 'Contact', path: '/contact' }]}
+  pageType="ContactPage"
 >
+  <Breadcrumbs items={[{ name: 'Contact' }]} />
   <section class="px-5 py-16 sm:px-8 sm:py-20">
     <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-2">
       <div>
         <p class="wordmark-sub text-[0.7rem] text-ink-muted">Contact</p>
         <h1 class="mt-4 text-4xl font-extrabold uppercase tracking-[0.08em]">Write to the bakehouse</h1>
         <p class="mt-6 max-w-md text-base leading-relaxed text-ink-muted">
-          Questions about delivery, a pause, or an extra box of rolls - send a note. For a weekly loaf, the subscribe form is the shortest path.
+          Questions about delivery, a pause, or an extra tray of rolls - send a note. For a weekly loaf, the subscribe form is the shortest path.
         </p>
         <p class="mt-8 text-sm">
           <a href={`mailto:${business.email}`} class="font-semibold underline underline-offset-4">{business.email}</a>

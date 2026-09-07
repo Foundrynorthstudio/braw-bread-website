@@ -2,16 +2,16 @@
 export const prerender = false;
 
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { addDaysIso, formatLongDate, nextFridayOnOrAfter, todayIso } from '../../lib/dates';
+import { addDaysIso, formatLongDate, todayIso } from '../../lib/dates';
 import { getCustomerById, listSubscriptionsByStatus } from '../../lib/db';
 import { ensureDeliveriesForDate, itemsLabel, setDeliveryStatus } from '../../lib/subscriptions';
 import { listDeliveriesForDate } from '../../lib/db';
 import type { DeliveryStatus } from '../../lib/types';
 
-const requested = Astro.url.searchParams.get('date') || nextFridayOnOrAfter(todayIso());
-const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : nextFridayOnOrAfter(todayIso());
-const prev = addDaysIso(date, -7);
-const next = addDaysIso(date, 7);
+const requested = Astro.url.searchParams.get('date') || todayIso();
+const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : todayIso();
+const prev = addDaysIso(date, -1);
+const next = addDaysIso(date, 1);
 let notice = Astro.url.searchParams.get('notice') || '';
 let error = '';
 
@@ -53,7 +53,7 @@ const due = deliveries.filter((row) => row.status === 'scheduled' || row.status 
     </div>
     <div class="flex gap-2">
       <a href={`/admin?date=${prev}`} class="btn-ghost !px-3 !py-2">Previous</a>
-      <a href="/admin" class="btn-ghost !px-3 !py-2">Upcoming</a>
+      <a href="/admin" class="btn-ghost !px-3 !py-2">Today</a>
       <a href={`/admin?date=${next}`} class="btn-ghost !px-3 !py-2">Next</a>
     </div>
   </div>

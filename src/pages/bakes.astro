@@ -1,6 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { formatPrice, products } from '../data/site';
+import { productListJsonLd } from '../lib/seo';
 
 const bakes = [
   {
@@ -14,7 +16,7 @@ const bakes = [
   {
     ...products.cookies,
     kicker: 'Add-on',
-    extra: 'Packed ready for the tin or the school run.',
+    extra: 'A full dozen, packed ready for the tin or the school run.',
     cta: 'Add cookies',
     href: '/subscribe',
     style: 'ghost' as const,
@@ -22,7 +24,7 @@ const bakes = [
   {
     ...products.rolls,
     kicker: 'Add-on',
-    extra: 'Best eaten warm - a few minutes in a low oven brings the glaze back to life.',
+    extra: 'A tray of six, best eaten warm - a few minutes in a low oven brings the glaze back to life.',
     cta: 'Add cinnamon rolls',
     href: '/subscribe',
     style: 'ghost' as const,
@@ -31,9 +33,12 @@ const bakes = [
 ---
 
 <Layout
-  title="The bakes | Braw Bread"
-  description="Weekly sourdough loaves, with cookie boxes and cinnamon rolls as add-ons. Naturally leavened, baked the morning they are delivered."
+  title="Sourdough Loaf, Cookies and Cinnamon Rolls | Braw Bread"
+  description="Weekly sourdough loaves, a dozen cookies and a tray of cinnamon rolls for delivery in Scotland. Naturally leavened, baked the morning they leave the oven."
+  crumbs={[{ name: 'The bakes', path: '/bakes' }]}
+  jsonLd={productListJsonLd()}
 >
+  <Breadcrumbs items={[{ name: 'The bakes' }]} />
   <section class="px-5 py-16 sm:px-8 sm:py-20">
     <div class="mx-auto max-w-6xl">
       <p class="wordmark-sub text-[0.7rem] text-ink-muted">The bakes</p>
@@ -55,6 +60,9 @@ const bakes = [
             alt={bake.imageAlt}
             width="775"
             height="1024"
+            loading={index === 0 ? 'eager' : 'lazy'}
+            fetchpriority={index === 0 ? 'high' : 'auto'}
+            decoding="async"
             class="aspect-[4/5] w-full object-cover"
           />
         </div>

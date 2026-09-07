@@ -1,36 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Logo from '../components/Logo.astro';
-import { business } from '../data/site';
-
-const steps = [
-  {
-    title: 'Choose your drop',
-    body: `One loaf or two, every ${business.deliveryDay}. That is the heart of the subscription. Everything else is extra.`,
-  },
-  {
-    title: 'Add treats when you like',
-    body: 'Cookie boxes and cinnamon rolls can ride along with the bread. Say so on the form, or mention it in a note later.',
-  },
-  {
-    title: 'We bake that morning',
-    body: 'Dough is mixed, proved and baked the day it is delivered. No sitting on a shelf, no yesterday loaf.',
-  },
-  {
-    title: 'It arrives at the door',
-    body: business.deliveryNote,
-  },
-  {
-    title: 'Pause, skip, stop',
-    body: 'Away for a week? Tell us before the bake day and we will hold the flour. Cancel whenever you need to.',
-  },
-];
+import { howItWorksSteps, howToJsonLd } from '../lib/seo';
 ---
 
 <Layout
-  title="How it works | Braw Bread"
-  description="How Braw Bread weekly sourdough subscriptions work - subscribe, bake, deliver, pause any time."
+  title="How Weekly Sourdough Delivery Works | Braw Bread"
+  description="How Braw Bread weekly sourdough subscriptions work: claim one of fourteen loaf places, bake that morning, deliver the same day, then pause or skip any week."
+  crumbs={[{ name: 'How it works', path: '/how-it-works' }]}
+  jsonLd={howToJsonLd()}
 >
+  <Breadcrumbs items={[{ name: 'How it works' }]} />
   <section class="px-5 py-16 sm:px-8 sm:py-20">
     <div class="mx-auto max-w-3xl">
       <div class="flex justify-center">
@@ -43,7 +24,7 @@ const steps = [
       </p>
 
       <ol class="mt-16 space-y-0 border border-ink">
-        {steps.map((step, index) => (
+        {howItWorksSteps.map((step, index) => (
           <li class:list={['grid gap-4 px-6 py-8 sm:grid-cols-[4rem_1fr] sm:px-8', index !== 0 && 'border-t border-ink']}>
             <span class="text-sm font-semibold tracking-[0.2em] text-ink-muted">{String(index + 1).padStart(2, '0')}</span>
             <div>
@@ -54,8 +35,9 @@ const steps = [
         ))}
       </ol>
 
-      <div class="mt-12 flex justify-center">
+      <div class="mt-12 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <a href="/subscribe" class="btn-fill">Start a subscription</a>
+        <a href="/faq" class="btn-ghost">Read the FAQ</a>
       </div>
     </div>
   </section>

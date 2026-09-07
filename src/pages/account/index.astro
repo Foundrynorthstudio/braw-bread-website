@@ -18,6 +18,7 @@ import {
   updatePlan,
   weeklyTotalLabel,
 } from '../../lib/subscriptions';
+import { products } from '../../data/site';
 
 const customerId = readCustomerSession(Astro.cookies);
 if (!customerId) return Astro.redirect('/login');
@@ -121,7 +122,7 @@ const status = subscription?.status ?? 'none';
               <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls)}</p>
               <p>First drop: {formatLongDate(subscription.startDate)}</p>
               <p>
-                Next Friday: {formatLongDate(nextDate)}
+                Next drop: {formatLongDate(nextDate)}
                 {nextDelivery ? ` (${nextDelivery.status})` : ''}
               </p>
             </div>
@@ -136,10 +137,10 @@ const status = subscription?.status ?? 'none';
                 <label class="flex items-center gap-2 text-sm"><input type="radio" name="loaves" value="2" checked={subscription.loaves === 2} /> Two</label>
               </fieldset>
               <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="cookies" value="yes" checked={subscription.cookies} /> Cookies
+                <input type="checkbox" name="cookies" value="yes" checked={subscription.cookies} /> {products.cookies.name}
               </label>
               <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="rolls" value="yes" checked={subscription.rolls} /> Cinnamon rolls
+                <input type="checkbox" name="rolls" value="yes" checked={subscription.rolls} /> {products.rolls.name} ({products.rolls.unit})
               </label>
               <button class="btn-fill" type="submit">Update order</button>
             </form>

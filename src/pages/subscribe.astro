@@ -2,11 +2,13 @@
 export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Logo from '../components/Logo.astro';
 import SubscribeForm from '../components/SubscribeForm.astro';
 import { business } from '../data/site';
 import { createCustomerSession, readCustomerSession } from '../lib/auth';
 import { digitsOnly, signupCustomer } from '../lib/subscriptions';
+import { listDeliverySlots, weeklyLoafPlaces, weeklyLoavesBooked } from '../lib/slots';
 
 if (readCustomerSession(Astro.cookies)) {
   return Astro.redirect('/account');
@@ -24,7 +26,7 @@ if (Astro.request.method === 'POST') {
     address: String(form.get('address') ?? '').trim(),
     postcode: String(form.get('postcode') ?? '').trim().toUpperCase(),
     notes: String(form.get('notes') ?? '').trim(),
-    start: String(form.get('start') ?? ''),
+    weekday: String(form.get('weekday') ?? ''),
     loaves: String(form.get('loaves') ?? '1'),
     cookies: form.get('cookies') ? 'yes' : '',
     rolls: form.get('rolls') ? 'yes' : '',
@@ -32,12 +34,14 @@ if (Astro.request.method === 'POST') {
   const password = String(form.get('password') ?? '');
   const confirm = String(form.get('confirm') ?? '');
   const loaves = Number(values.loaves) === 2 ? 2 : 1;
+  const weekday = Number(values.weekday);
 
   if (values.name.length < 2) error = 'Please enter your name.';
   else if (digitsOnly(values.phone).length < 10) error = 'Please enter a valid phone number.';
   else if (!values.email.includes('@')) error = 'Please enter a valid email address.';
   else if (values.address.length < 5) error = 'Please enter a delivery address.';
   else if (values.postcode.length < 3) error = 'Please enter a postcode.';
+  else if (!Number.isInteger(weekday) || values.weekday === '') error = 'Please choose a delivery day.';
   else if (password.length < 8) error = 'Password needs at least 8 characters.';
   else if (password !== confirm) error = 'Passwords do not match.';
   else {
@@ -53,7 +57,7 @@ if (Astro.request.method === 'POST') {
         loaves,
         cookies: Boolean(values.cookies),
         rolls: Boolean(values.rolls),
-        start: values.start,
+        weekday,
       });
       createCustomerSession(Astro.cookies, customer.id);
       return Astro.redirect('/account?notice=welcome');
@@ -62,32 +66,43 @@ if (Astro.request.method === 'POST') {
     }
   }
 }
+
+const slots = listDeliverySlots();
+const places = weeklyLoafPlaces();
+const remaining = Math.max(0, places - weeklyLoavesBooked());
 ---
 
 <Layout
-  title="Subscribe | Braw Bread"
-  description="Subscribe to weekly sourdough deliveries, and add cookies or cinnamon rolls any week you like."
+  title="Claim a Weekly Sourdough Place | Braw Bread"
+  description="Catherine's first intake is fourteen loaves a week: two a day, seven days. Once a delivery slot is taken, it cannot be booked. Cookies and cinnamon rolls can be added to any subscription."
+  crumbs={[{ name: 'Subscribe', path: '/subscribe' }]}
 >
+  <Breadcrumbs items={[{ name: 'Subscribe' }]} />
   <section class="px-5 py-16 sm:px-8 sm:py-20">
     <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
       <div>
         <Logo variant="mark" class="h-20 w-20" />
-        <p class="wordmark-sub mt-8 text-[0.7rem] text-ink-muted">Subscribe</p>
-        <h1 class="mt-4 text-4xl font-extrabold uppercase tracking-[0.08em]">A loaf, every {business.deliveryDay}.</h1>
+        <p class="wordmark-sub mt-8 text-[0.7rem] text-ink-muted">First intake</p>
+        <h1 class="mt-4 text-4xl font-extrabold uppercase tracking-[0.08em]">Fourteen loaves. That is the list.</h1>
         <p class="mt-6 max-w-md text-base leading-relaxed text-ink-muted">
-          Create an account so you can pause, skip a week, or change add-ons. Catherine will confirm your first drop.
+          Catherine bakes from a home kitchen, not a shop. She can manage two loaves a day, seven days a week. When a day's places are taken, they are gone.
+        </p>
+        <p class="mt-6 border border-ink px-4 py-3 text-sm">
+          <span class="font-semibold text-ink">{remaining} of {places}</span>
+          <span class="text-ink-muted"> weekly loaf places still open.</span>
         </p>
         <ul class="mt-8 space-y-3 text-sm text-ink-muted">
-          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Baked the morning of delivery</li>
+          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>{business.dailyLoafCapacity} loaves a day, every day</li>
+          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Baked the morning of your delivery</li>
+          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Cookies and cinnamon rolls on any subscription</li>
           <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Pause or skip any week</li>
-          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Cookies and cinnamon rolls as extras</li>
         </ul>
         <p class="mt-8 text-sm">
           Already baking with us? <a href="/login" class="font-semibold underline underline-offset-4">Log in</a>
         </p>
       </div>
       <div class="border border-ink p-6 sm:p-10">
-        <SubscribeForm error={error} values={values} />
+        <SubscribeForm error={error} values={values} slots={slots} />
       </div>
     </div>
   </section>

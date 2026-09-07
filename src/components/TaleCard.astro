@@ -1,0 +1,36 @@
+---
+import { formatTaleDate, talePath, type Tale } from '../lib/tales';
+
+interface Props {
+  post: Tale;
+  featured?: boolean;
+}
+
+const { post, featured = false } = Astro.props;
+---
+
+<article class:list={['border border-ink bg-cream', featured && 'md:grid md:grid-cols-2']}>
+  <a href={talePath(post.id)} class="block overflow-hidden">
+    <img
+      src={post.data.image}
+      alt={post.data.imageAlt}
+      width="775"
+      height="1024"
+      loading={featured ? 'eager' : 'lazy'}
+      decoding="async"
+      class:list={['w-full object-cover', featured ? 'aspect-[4/5] md:h-full' : 'aspect-[4/5]']}
+    />
+  </a>
+  <div class="flex flex-col justify-center px-6 py-8 sm:px-8">
+    <p class="wordmark-sub text-[0.62rem] text-ink-muted">
+      <time datetime={post.data.pubDate.toISOString()}>{formatTaleDate(post.data.pubDate)}</time>
+    </p>
+    <h2 class:list={['mt-3 font-extrabold uppercase tracking-[0.08em]', featured ? 'text-2xl sm:text-3xl' : 'text-xl']}>
+      <a href={talePath(post.id)} class="hover:underline underline-offset-4">{post.data.title}</a>
+    </h2>
+    <p class="mt-4 text-sm leading-relaxed text-ink-muted">{post.data.description}</p>
+    <a href={talePath(post.id)} class="mt-6 text-[0.7rem] font-semibold uppercase tracking-[0.18em] underline decoration-ink/30 underline-offset-4">
+      Read the tale
+    </a>
+  </div>
+</article>

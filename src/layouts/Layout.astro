@@ -2,17 +2,64 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { business, canonicalPath, defaultDescription, defaultTitle } from '../data/site';
+import {
+  business,
+  canonicalPath,
+  defaultDescription,
+  defaultTitle,
+  journal,
+} from '../data/site';
+import {
+  bakeryJsonLd,
+  breadcrumbJsonLd,
+  defaultOgImage,
+  defaultOgImageAlt,
+  graphJsonLd,
+  webpageJsonLd,
+  websiteJsonLd,
+  type JsonLd,
+} from '../lib/seo';
 
 interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+  pageType?: string;
+  crumbs?: { name: string; path: string }[];
+  jsonLd?: JsonLd | JsonLd[];
+  publishedTime?: string;
+  modifiedTime?: string;
+  authorName?: string;
 }
 
-const { title = defaultTitle, description = defaultDescription, noindex = false } = Astro.props;
+const {
+  title = defaultTitle,
+  description = defaultDescription,
+  noindex = false,
+  ogImage = defaultOgImage,
+  ogImageAlt = defaultOgImageAlt,
+  ogType = 'website',
+  pageType,
+  crumbs = [],
+  jsonLd = [],
+  publishedTime,
+  modifiedTime,
+  authorName,
+} = Astro.props;
+
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = canonicalPath(path);
+const extraNodes = Array.isArray(jsonLd) ? jsonLd : [jsonLd];
+const schema = graphJsonLd([
+  bakeryJsonLd(),
+  websiteJsonLd(),
+  webpageJsonLd({ title, description, path, type: pageType }),
+  ...(crumbs.length ? [breadcrumbJsonLd([{ name: 'Home', path: '/' }, ...crumbs])] : []),
+  ...extraNodes,
+]);
 ---
 
 <!doctype html>
@@ -22,30 +69,47 @@ const canonical = canonicalPath(path);
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+    <meta name="author" content={business.name} />
+    <meta name="geo.region" content="GB-SCT" />
+    <meta name="geo.placename" content={business.addressLocality} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en-GB" href={canonical} />
+    <link rel="alternate" hreflang="x-default" href={canonical} />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${journal.name} | ${business.name}`} href={journal.rssPath} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#f5f1ea" />
     <meta property="og:site_name" content={business.name} />
     <meta property="og:locale" content="en_GB" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    {authorName && <meta property="article:author" content={authorName} />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json" set:html={schema} />
   </head>
   <body class="min-h-screen flex flex-col font-sans antialiased">
+    <a href="#main" class="skip-link">Skip to content</a>
     <Header />
-    <main class="flex-grow">
+    <main id="main" class="flex-grow">
       <slot />
     </main>
     <Footer />

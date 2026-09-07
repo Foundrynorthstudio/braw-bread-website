@@ -1,5 +1,5 @@
 import { formatPrice, products } from '../data/site';
-import { nextFridayOnOrAfter, todayIso } from './dates';
+import { nextDeliveryOnOrAfter, nextOnOrAfterWeekday, todayIso, weekdayNumber } from './dates';
 import {
   createCustomer,
   createDelivery,
@@ -16,6 +16,7 @@ import {
   updateSubscription,
 } from './db';
 import { hashPassword } from './passwords';
+import { assertSlotAvailable } from './slots';
 import type { DeliveryStatus } from './types';
 
 export function weeklyTotal(loaves: number, cookies: boolean, rolls: boolean) {
@@ -28,8 +29,8 @@ export function weeklyTotalLabel(loaves: number, cookies: boolean, rolls: boolea
 
 export function itemsLabel(loaves: number, cookies: boolean, rolls: boolean) {
   const items = [`${loaves} loaf${loaves === 1 ? '' : 'es'}`];
-  if (cookies) items.push('cookies');
-  if (rolls) items.push('cinnamon rolls');
+  if (cookies) items.push('a dozen cookies');
+  if (rolls) items.push('a tray of cinnamon rolls');
   return items.join(', ');
 }
 
@@ -48,11 +49,12 @@ export function signupCustomer(input: {
   loaves: number;
   cookies: boolean;
   rolls: boolean;
-  start: string;
+  weekday: number;
 }) {
   if (getCustomerByEmail(input.email)) {
     throw new Error('An account with that email already exists. Log in to manage it.');
   }
+  assertSlotAvailable(input.weekday, input.loaves);
   const customer = createCustomer({
     name: input.name,
     phone: input.phone,
@@ -62,7 +64,7 @@ export function signupCustomer(input: {
     postcode: input.postcode,
     notes: input.notes,
   });
-  const startDate = nextFridayOnOrAfter(input.start || todayIso());
+  const startDate = nextOnOrAfterWeekday(input.weekday);
   const subscription = createSubscription({
     customerId: customer.id,
     loaves: input.loaves,
@@ -74,8 +76,10 @@ export function signupCustomer(input: {
 }
 
 export function ensureDeliveriesForDate(date: string) {
+  const weekday = weekdayNumber(date);
   for (const subscription of listActiveSubscriptions()) {
     if (subscription.startDate > date) continue;
+    if (weekdayNumber(subscription.startDate) !== weekday) continue;
     createDelivery({
       customerId: subscription.customerId,
       subscriptionId: subscription.id,
@@ -92,7 +96,7 @@ export function skipNextDelivery(customerId: string) {
   if (!subscription || subscription.status !== 'active') {
     throw new Error('There is no active drop to skip.');
   }
-  const date = nextFridayOnOrAfter(todayIso());
+  const date = nextDeliveryOnOrAfter(subscription.startDate);
   const existing = getDeliveryByCustomerAndDate(customerId, date);
   if (existing) {
     if (existing.status === 'delivered' || existing.status === 'out' || existing.status === 'packed') {
@@ -125,7 +129,8 @@ export function resumeSubscription(customerId: string) {
   if (!subscription || subscription.status !== 'paused') {
     throw new Error('This subscription is not paused.');
   }
-  const startDate = subscription.startDate < todayIso() ? nextFridayOnOrAfter(todayIso()) : subscription.startDate;
+  assertSlotAvailable(weekdayNumber(subscription.startDate), subscription.loaves, subscription.id);
+  const startDate = subscription.startDate < todayIso() ? nextDeliveryOnOrAfter(subscription.startDate) : subscription.startDate;
   return updateSubscription(subscription.id, { status: 'active', startDate });
 }
 
@@ -141,7 +146,7 @@ export function cancelSubscription(customerId: string) {
 export function activateSubscription(customerId: string) {
   const subscription = getSubscriptionByCustomerId(customerId);
   if (!subscription) throw new Error('No subscription found.');
-  const startDate = subscription.startDate < todayIso() ? nextFridayOnOrAfter(todayIso()) : subscription.startDate;
+  const startDate = subscription.startDate < todayIso() ? nextDeliveryOnOrAfter(subscription.startDate) : subscription.startDate;
   const next = updateSubscription(subscription.id, { status: 'active', startDate });
   if (next) ensureDeliveriesForDate(next.startDate);
   return next;
@@ -149,8 +154,9 @@ export function activateSubscription(customerId: string) {
 
 export function updatePlan(customerId: string, input: { loaves: number; cookies: boolean; rolls: boolean }) {
   const subscription = requireActiveOrPending(customerId);
+  assertSlotAvailable(weekdayNumber(subscription.startDate), input.loaves, subscription.id);
   const next = updateSubscription(subscription.id, input);
-  const upcoming = nextFridayOnOrAfter(todayIso());
+  const upcoming = nextDeliveryOnOrAfter(subscription.startDate);
   const delivery = getDeliveryByCustomerAndDate(customerId, upcoming);
   if (delivery && delivery.status === 'scheduled') {
     updateDelivery(delivery.id, input);
@@ -163,7 +169,7 @@ export function customerDashboard(customerId: string) {
   if (!customer) return null;
   const subscription = getSubscriptionByCustomerId(customerId);
   const deliveries = listDeliveriesForCustomer(customerId, 12);
-  const nextDate = nextFridayOnOrAfter(todayIso());
+  const nextDate = subscription ? nextDeliveryOnOrAfter(subscription.startDate) : todayIso();
   const nextDelivery = getDeliveryByCustomerAndDate(customerId, nextDate);
   return { customer, subscription, deliveries, nextDelivery, nextDate };
 }

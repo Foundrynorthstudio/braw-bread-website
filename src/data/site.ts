@@ -13,9 +13,10 @@ export const business = {
   addressLocality: 'Scotland',
   addressRegion: 'Scotland',
   addressCountry: 'GB',
-  deliveryDay: 'Friday',
+  deliveryDay: 'your delivery day',
   deliveryNote: 'Baked that morning and delivered the same day.',
   areaServed: 'Local weekly deliveries',
+  dailyLoafCapacity: 2,
 } as const;
 
 export const products = {
@@ -23,7 +24,7 @@ export const products = {
     id: 'loaf',
     name: 'Sourdough loaf',
     shortName: 'The weekly loaf',
-    price: 6.5,
+    price: 3.5,
     unit: 'week',
     detail: 'A naturally leavened country boule with a blistered crust and an open, tangy crumb.',
     image: '/images/sourdough-loaf.jpg',
@@ -31,11 +32,11 @@ export const products = {
   },
   cookies: {
     id: 'cookies',
-    name: 'Cookie box',
+    name: 'Dozen cookies',
     shortName: 'Cookies',
-    price: 8,
-    unit: 'box of 6',
-    detail: 'Thick, chewy cookies - an optional extra on any delivery week.',
+    price: 6,
+    unit: 'dozen',
+    detail: 'A dozen thick, chewy cookies - an optional extra on any delivery week.',
     image: '/images/chocolate-chip-cookies.jpg',
     imageAlt: 'A kraft box of sea salt chocolate chip cookies, tied with twine, printed with the Braw Bread mark.',
   },
@@ -43,24 +44,35 @@ export const products = {
     id: 'rolls',
     name: 'Cinnamon rolls',
     shortName: 'Cinnamon rolls',
-    price: 10,
-    unit: 'box of 4',
-    detail: 'Slow-proved, sticky cinnamon rolls. Add them to a Friday drop when you want something sweet.',
+    price: 7,
+    unit: 'tray of 6',
+    detail: 'A tray of six slow-proved, sticky cinnamon rolls. Add them to any delivery day when you want something sweet.',
     image: '/images/cinnamon-rolls.jpg',
     imageAlt: 'Iced cinnamon rolls packed in a kraft bakery box with a window, branded Braw Bread.',
   },
+} as const;
+
+export const journal = {
+  name: 'Tales from the tin',
+  shortName: 'Tales',
+  path: '/tales',
+  rssPath: '/tales/rss.xml',
+  description:
+    'Notes from Catherine\'s home bakehouse: starters, crumbs, cinnamon rolls, and the weekly rhythm of Braw Bread.',
+  author: 'Catherine',
 } as const;
 
 export const nav = [
   { href: '/bakes', label: 'The bakes' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/about', label: 'About' },
+  { href: journal.path, label: journal.shortName },
   { href: '/faq', label: 'FAQ' },
 ] as const;
 
-export const defaultTitle = 'Braw Bread | Weekly sourdough delivered';
+export const defaultTitle = 'Weekly Sourdough Delivered in Scotland | Braw Bread';
 export const defaultDescription =
-  'Subscribe to weekly sourdough bread deliveries, with cookies and cinnamon rolls when you want them. Naturally leavened, baked the morning they arrive.';
+  'Subscribe to weekly sourdough bread deliveries in Scotland, with cookies and cinnamon rolls when you want them. Naturally leavened, baked the morning they arrive.';
 
 export function formatPrice(value: number) {
   return new Intl.NumberFormat('en-GB', {
