@@ -35,7 +35,7 @@ export const products = {
     shortName: 'Milk loaf',
     price: 3.5,
     unit: 'loaf',
-    detail: "A soft, milky loaf - a firm favourite in the Warner household. Millie can eat her body weight in mumma's milk bread.",
+    detail: "A soft, milky loaf - a firm favourite in the Warner household. Millie can eat her body weight in milk bread.",
     image: '/images/catherines-milk-loaf.jpg',
     imageAlt: "Catherine's Milk loaf packed in a kraft Braw Bread bag with a clear window, showing golden pull-apart milk bread.",
   },
