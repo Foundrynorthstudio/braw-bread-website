@@ -1,5 +1,13 @@
 import { formatPrice, products } from '../data/site';
-import { nextDeliveryOnOrAfter, nextOnOrAfterWeekday, todayIso, weekdayNumber } from './dates';
+import {
+  addDaysIso,
+  loavesOnWeekday,
+  nextDateForWeekdays,
+  nextOnOrAfterWeekday,
+  primaryWeekday,
+  todayIso,
+  weekdayNumber,
+} from './dates';
 import {
   createCustomer,
   createDelivery,
@@ -16,19 +24,24 @@ import {
   updateSubscription,
 } from './db';
 import { hashPassword } from './passwords';
-import { assertSlotAvailable } from './slots';
 import type { DeliveryStatus } from './types';
 
-export function weeklyTotal(loaves: number, cookies: boolean, rolls: boolean) {
-  return products.loaf.price * loaves + (cookies ? products.cookies.price : 0) + (rolls ? products.rolls.price : 0);
+export function weeklyTotal(loaves: number, cookies: boolean, rolls: boolean, milk: boolean) {
+  return (
+    products.loaf.price * loaves +
+    (cookies ? products.cookies.price : 0) +
+    (rolls ? products.rolls.price : 0) +
+    (milk ? products.milk.price : 0)
+  );
 }
 
-export function weeklyTotalLabel(loaves: number, cookies: boolean, rolls: boolean) {
-  return `${formatPrice(weeklyTotal(loaves, cookies, rolls))} / week`;
+export function weeklyTotalLabel(loaves: number, cookies: boolean, rolls: boolean, milk: boolean) {
+  return `${formatPrice(weeklyTotal(loaves, cookies, rolls, milk))} / week`;
 }
 
-export function itemsLabel(loaves: number, cookies: boolean, rolls: boolean) {
+export function itemsLabel(loaves: number, cookies: boolean, rolls: boolean, milk: boolean) {
   const items = [`${loaves} loaf${loaves === 1 ? '' : 'es'}`];
+  if (milk) items.push("Catherine's Milk loaf");
   if (cookies) items.push('a dozen cookies');
   if (rolls) items.push('a tray of cinnamon rolls');
   return items.join(', ');
@@ -49,12 +62,12 @@ export function signupCustomer(input: {
   loaves: number;
   cookies: boolean;
   rolls: boolean;
-  weekday: number;
+  milk: boolean;
+  weekdays: number[];
 }) {
   if (getCustomerByEmail(input.email)) {
     throw new Error('An account with that email already exists. Log in to manage it.');
   }
-  assertSlotAvailable(input.weekday, input.loaves);
   const customer = createCustomer({
     name: input.name,
     phone: input.phone,
@@ -64,13 +77,15 @@ export function signupCustomer(input: {
     postcode: input.postcode,
     notes: input.notes,
   });
-  const startDate = nextOnOrAfterWeekday(input.weekday);
+  const startDate = nextDateForWeekdays(input.weekdays);
   const subscription = createSubscription({
     customerId: customer.id,
     loaves: input.loaves,
     cookies: input.cookies,
     rolls: input.rolls,
+    milk: input.milk,
     startDate,
+    deliveryWeekdays: input.weekdays,
   });
   return { customer, subscription };
 }
@@ -79,14 +94,17 @@ export function ensureDeliveriesForDate(date: string) {
   const weekday = weekdayNumber(date);
   for (const subscription of listActiveSubscriptions()) {
     if (subscription.startDate > date) continue;
-    if (weekdayNumber(subscription.startDate) !== weekday) continue;
+    const loaves = loavesOnWeekday(subscription.deliveryWeekdays, weekday);
+    if (loaves <= 0) continue;
+    const extras = primaryWeekday(subscription.deliveryWeekdays) === weekday;
     createDelivery({
       customerId: subscription.customerId,
       subscriptionId: subscription.id,
       date,
-      loaves: subscription.loaves,
-      cookies: subscription.cookies,
-      rolls: subscription.rolls,
+      loaves,
+      cookies: extras && subscription.cookies,
+      rolls: extras && subscription.rolls,
+      milk: extras && subscription.milk,
     });
   }
 }
@@ -96,23 +114,38 @@ export function skipNextDelivery(customerId: string) {
   if (!subscription || subscription.status !== 'active') {
     throw new Error('There is no active drop to skip.');
   }
-  const date = nextDeliveryOnOrAfter(subscription.startDate);
-  const existing = getDeliveryByCustomerAndDate(customerId, date);
-  if (existing) {
-    if (existing.status === 'delivered' || existing.status === 'out' || existing.status === 'packed') {
-      throw new Error('This week is already on the round and cannot be skipped from here.');
+  const start = nextDateForWeekdays(subscription.deliveryWeekdays);
+  const end = addDaysIso(start, 6);
+  const uniqueDays = [...new Set(subscription.deliveryWeekdays)];
+  let skipped = 0;
+  for (const weekday of uniqueDays) {
+    const date = nextOnOrAfterWeekday(weekday, start);
+    if (date > end) continue;
+    const existing = getDeliveryByCustomerAndDate(customerId, date);
+    if (existing) {
+      if (existing.status === 'delivered' || existing.status === 'out' || existing.status === 'packed') {
+        throw new Error('This week is already on the round and cannot be skipped from here.');
+      }
+      updateDelivery(existing.id, { status: 'skipped' });
+    } else {
+      const loaves = loavesOnWeekday(subscription.deliveryWeekdays, weekday);
+      const extras = primaryWeekday(subscription.deliveryWeekdays) === weekday;
+      createDelivery({
+        customerId,
+        subscriptionId: subscription.id,
+        date,
+        status: 'skipped',
+        loaves,
+        cookies: extras && subscription.cookies,
+        rolls: extras && subscription.rolls,
+        milk: extras && subscription.milk,
+      });
     }
-    return updateDelivery(existing.id, { status: 'skipped' });
+    skipped += 1;
   }
-  return createDelivery({
-    customerId,
-    subscriptionId: subscription.id,
-    date,
-    status: 'skipped',
-    loaves: subscription.loaves,
-    cookies: subscription.cookies,
-    rolls: subscription.rolls,
-  });
+  if (!skipped) {
+    throw new Error('There is no active drop to skip.');
+  }
 }
 
 export function pauseSubscription(customerId: string) {
@@ -129,8 +162,8 @@ export function resumeSubscription(customerId: string) {
   if (!subscription || subscription.status !== 'paused') {
     throw new Error('This subscription is not paused.');
   }
-  assertSlotAvailable(weekdayNumber(subscription.startDate), subscription.loaves, subscription.id);
-  const startDate = subscription.startDate < todayIso() ? nextDeliveryOnOrAfter(subscription.startDate) : subscription.startDate;
+  const startDate =
+    subscription.startDate < todayIso() ? nextDateForWeekdays(subscription.deliveryWeekdays) : subscription.startDate;
   return updateSubscription(subscription.id, { status: 'active', startDate });
 }
 
@@ -146,20 +179,36 @@ export function cancelSubscription(customerId: string) {
 export function activateSubscription(customerId: string) {
   const subscription = getSubscriptionByCustomerId(customerId);
   if (!subscription) throw new Error('No subscription found.');
-  const startDate = subscription.startDate < todayIso() ? nextDeliveryOnOrAfter(subscription.startDate) : subscription.startDate;
+  const startDate =
+    subscription.startDate < todayIso() ? nextDateForWeekdays(subscription.deliveryWeekdays) : subscription.startDate;
   const next = updateSubscription(subscription.id, { status: 'active', startDate });
   if (next) ensureDeliveriesForDate(next.startDate);
   return next;
 }
 
-export function updatePlan(customerId: string, input: { loaves: number; cookies: boolean; rolls: boolean }) {
+export function updatePlan(
+  customerId: string,
+  input: { loaves: number; cookies: boolean; rolls: boolean; milk: boolean; weekdays: number[] },
+) {
   const subscription = requireActiveOrPending(customerId);
-  assertSlotAvailable(weekdayNumber(subscription.startDate), input.loaves, subscription.id);
-  const next = updateSubscription(subscription.id, input);
-  const upcoming = nextDeliveryOnOrAfter(subscription.startDate);
+  const startDate = subscription.startDate < todayIso() ? subscription.startDate : nextDateForWeekdays(input.weekdays);
+  const next = updateSubscription(subscription.id, {
+    ...input,
+    deliveryWeekdays: input.weekdays,
+    startDate,
+  });
+  const upcoming = nextDateForWeekdays(input.weekdays);
   const delivery = getDeliveryByCustomerAndDate(customerId, upcoming);
   if (delivery && delivery.status === 'scheduled') {
-    updateDelivery(delivery.id, input);
+    const weekday = weekdayNumber(upcoming);
+    const loaves = loavesOnWeekday(input.weekdays, weekday);
+    const extras = primaryWeekday(input.weekdays) === weekday;
+    updateDelivery(delivery.id, {
+      loaves,
+      cookies: extras && input.cookies,
+      rolls: extras && input.rolls,
+      milk: extras && input.milk,
+    });
   }
   return next;
 }
@@ -169,7 +218,7 @@ export function customerDashboard(customerId: string) {
   if (!customer) return null;
   const subscription = getSubscriptionByCustomerId(customerId);
   const deliveries = listDeliveriesForCustomer(customerId, 12);
-  const nextDate = subscription ? nextDeliveryOnOrAfter(subscription.startDate) : todayIso();
+  const nextDate = subscription ? nextDateForWeekdays(subscription.deliveryWeekdays) : todayIso();
   const nextDelivery = getDeliveryByCustomerAndDate(customerId, nextDate);
   return { customer, subscription, deliveries, nextDelivery, nextDate };
 }

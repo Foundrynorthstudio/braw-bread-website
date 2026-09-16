@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { nextFridayOnOrAfter } from './dates';
+import { nextFridayOnOrAfter, stringifyWeekdays, weekdaysFromStored } from './dates';
 import { nextId, nowIso } from './ids';
 import { hashPassword } from './passwords';
 import type { Customer, Delivery, DeliveryRow, DeliveryStatus, Subscription, SubscriptionStatus } from './types';
@@ -10,6 +10,13 @@ const onNetlify = Boolean(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION
 const dbPath = onNetlify ? '/tmp/braw-bread.db' : resolve(process.cwd(), 'data/braw-bread.db');
 
 let db: DatabaseSync | undefined;
+
+function ensureColumn(table: string, column: string, definition: string) {
+  if (!db) return;
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (cols.some((col) => col.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
 
 function getDb() {
   if (!db) {
@@ -41,7 +48,9 @@ function getDb() {
         loaves INTEGER NOT NULL,
         cookies INTEGER NOT NULL,
         rolls INTEGER NOT NULL,
+        milk INTEGER NOT NULL DEFAULT 0,
         start_date TEXT NOT NULL,
+        delivery_weekdays TEXT NOT NULL DEFAULT '[]',
         cancelled_at TEXT NOT NULL DEFAULT '',
         FOREIGN KEY (customer_id) REFERENCES customers(id)
       );
@@ -59,6 +68,7 @@ function getDb() {
         loaves INTEGER NOT NULL,
         cookies INTEGER NOT NULL,
         rolls INTEGER NOT NULL,
+        milk INTEGER NOT NULL DEFAULT 0,
         notes TEXT NOT NULL DEFAULT '',
         UNIQUE (customer_id, date),
         FOREIGN KEY (customer_id) REFERENCES customers(id),
@@ -67,6 +77,9 @@ function getDb() {
       CREATE INDEX IF NOT EXISTS idx_deliveries_date ON deliveries(date);
       CREATE INDEX IF NOT EXISTS idx_deliveries_customer ON deliveries(customer_id, date);
     `);
+    ensureColumn('subscriptions', 'milk', 'INTEGER NOT NULL DEFAULT 0');
+    ensureColumn('deliveries', 'milk', 'INTEGER NOT NULL DEFAULT 0');
+    ensureColumn('subscriptions', 'delivery_weekdays', "TEXT NOT NULL DEFAULT '[]'");
     seedDevAccounts();
   }
   return db;
@@ -88,7 +101,9 @@ function seedDevAccounts() {
     loaves: 1,
     cookies: true,
     rolls: false,
+    milk: false,
     startDate: nextFridayOnOrAfter(),
+    deliveryWeekdays: [5],
   });
   updateSubscription(subscription.id, { status: 'active' });
 }
@@ -119,7 +134,9 @@ function mapSubscription(row: Record<string, unknown>): Subscription {
     loaves: Number(row.loaves),
     cookies: Boolean(row.cookies),
     rolls: Boolean(row.rolls),
+    milk: Boolean(row.milk),
     startDate: String(row.start_date),
+    deliveryWeekdays: weekdaysFromStored(String(row.delivery_weekdays ?? ''), Number(row.loaves), String(row.start_date)),
     cancelledAt: String(row.cancelled_at),
   };
 }
@@ -136,6 +153,7 @@ function mapDelivery(row: Record<string, unknown>): Delivery {
     loaves: Number(row.loaves),
     cookies: Boolean(row.cookies),
     rolls: Boolean(row.rolls),
+    milk: Boolean(row.milk),
     notes: String(row.notes),
   };
 }
@@ -211,16 +229,29 @@ export function createSubscription(input: {
   loaves: number;
   cookies: boolean;
   rolls: boolean;
+  milk: boolean;
   startDate: string;
+  deliveryWeekdays: number[];
 }) {
   const id = nextId('s');
   const now = nowIso();
   getDb()
     .prepare(
-      `INSERT INTO subscriptions (id, customer_id, created_at, updated_at, status, loaves, cookies, rolls, start_date, cancelled_at)
-       VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, '')`,
+      `INSERT INTO subscriptions (id, customer_id, created_at, updated_at, status, loaves, cookies, rolls, milk, start_date, delivery_weekdays, cancelled_at)
+       VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, '')`,
     )
-    .run(id, input.customerId, now, now, input.loaves, input.cookies ? 1 : 0, input.rolls ? 1 : 0, input.startDate);
+    .run(
+      id,
+      input.customerId,
+      now,
+      now,
+      input.loaves,
+      input.cookies ? 1 : 0,
+      input.rolls ? 1 : 0,
+      input.milk ? 1 : 0,
+      input.startDate,
+      stringifyWeekdays(input.deliveryWeekdays),
+    );
   return getSubscriptionById(id)!;
 }
 
@@ -238,7 +269,7 @@ export function getSubscriptionByCustomerId(customerId: string) {
 
 export function updateSubscription(
   id: string,
-  input: Partial<Pick<Subscription, 'status' | 'loaves' | 'cookies' | 'rolls' | 'startDate' | 'cancelledAt'>>,
+  input: Partial<Pick<Subscription, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'startDate' | 'deliveryWeekdays' | 'cancelledAt'>>,
 ) {
   const current = getSubscriptionById(id);
   if (!current) return null;
@@ -247,14 +278,27 @@ export function updateSubscription(
     loaves: input.loaves ?? current.loaves,
     cookies: input.cookies ?? current.cookies,
     rolls: input.rolls ?? current.rolls,
+    milk: input.milk ?? current.milk,
     startDate: input.startDate ?? current.startDate,
+    deliveryWeekdays: input.deliveryWeekdays ?? current.deliveryWeekdays,
     cancelledAt: input.cancelledAt ?? current.cancelledAt,
   };
   getDb()
     .prepare(
-      `UPDATE subscriptions SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, start_date = ?, cancelled_at = ? WHERE id = ?`,
+      `UPDATE subscriptions SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, start_date = ?, delivery_weekdays = ?, cancelled_at = ? WHERE id = ?`,
     )
-    .run(nowIso(), next.status, next.loaves, next.cookies ? 1 : 0, next.rolls ? 1 : 0, next.startDate, next.cancelledAt, id);
+    .run(
+      nowIso(),
+      next.status,
+      next.loaves,
+      next.cookies ? 1 : 0,
+      next.rolls ? 1 : 0,
+      next.milk ? 1 : 0,
+      next.startDate,
+      stringifyWeekdays(next.deliveryWeekdays),
+      next.cancelledAt,
+      id,
+    );
   return getSubscriptionById(id);
 }
 
@@ -266,13 +310,6 @@ export function listSubscriptionsByStatus(status: SubscriptionStatus) {
 export function listActiveSubscriptions() {
   const rows = getDb()
     .prepare(`SELECT * FROM subscriptions WHERE status = 'active' ORDER BY created_at`)
-    .all() as Record<string, unknown>[];
-  return rows.map(mapSubscription);
-}
-
-export function listSubscriptionsHoldingSlots() {
-  const rows = getDb()
-    .prepare(`SELECT * FROM subscriptions WHERE status IN ('pending', 'active') ORDER BY created_at`)
     .all() as Record<string, unknown>[];
   return rows.map(mapSubscription);
 }
@@ -292,6 +329,7 @@ export function createDelivery(input: {
   loaves: number;
   cookies: boolean;
   rolls: boolean;
+  milk: boolean;
   notes?: string;
 }) {
   const existing = getDeliveryByCustomerAndDate(input.customerId, input.date);
@@ -300,8 +338,8 @@ export function createDelivery(input: {
   const now = nowIso();
   getDb()
     .prepare(
-      `INSERT INTO deliveries (id, customer_id, subscription_id, created_at, updated_at, date, status, loaves, cookies, rolls, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO deliveries (id, customer_id, subscription_id, created_at, updated_at, date, status, loaves, cookies, rolls, milk, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -314,6 +352,7 @@ export function createDelivery(input: {
       input.loaves,
       input.cookies ? 1 : 0,
       input.rolls ? 1 : 0,
+      input.milk ? 1 : 0,
       input.notes ?? '',
     );
   return getDeliveryById(id)!;
@@ -324,7 +363,7 @@ export function getDeliveryById(id: string) {
   return row ? mapDelivery(row) : null;
 }
 
-export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status' | 'loaves' | 'cookies' | 'rolls' | 'notes'>>) {
+export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'notes'>>) {
   const current = getDeliveryById(id);
   if (!current) return null;
   const next = {
@@ -332,11 +371,12 @@ export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status
     loaves: input.loaves ?? current.loaves,
     cookies: input.cookies ?? current.cookies,
     rolls: input.rolls ?? current.rolls,
+    milk: input.milk ?? current.milk,
     notes: input.notes ?? current.notes,
   };
   getDb()
-    .prepare(`UPDATE deliveries SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, notes = ? WHERE id = ?`)
-    .run(nowIso(), next.status, next.loaves, next.cookies ? 1 : 0, next.rolls ? 1 : 0, next.notes, id);
+    .prepare(`UPDATE deliveries SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, notes = ? WHERE id = ?`)
+    .run(nowIso(), next.status, next.loaves, next.cookies ? 1 : 0, next.rolls ? 1 : 0, next.milk ? 1 : 0, next.notes, id);
   return getDeliveryById(id);
 }
 

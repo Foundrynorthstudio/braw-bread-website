@@ -3,7 +3,7 @@ export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
 import { readCustomerSession } from '../../lib/auth';
-import { formatLongDate } from '../../lib/dates';
+import { formatLongDate, listDeliveryDays, normalizeWeekdays, weekdaysLabel } from '../../lib/dates';
 import { hashPassword, verifyPassword } from '../../lib/passwords';
 import { updateCustomer } from '../../lib/db';
 import {
@@ -24,7 +24,7 @@ const customerId = readCustomerSession(Astro.cookies);
 if (!customerId) return Astro.redirect('/login');
 
 let notice = Astro.url.searchParams.get('notice') === 'welcome'
-  ? 'Welcome. Your place is held. Catherine will confirm the first drop.'
+  ? 'Welcome. Catherine will confirm the first drop.'
   : Astro.url.searchParams.get('notice') || '';
 let error = '';
 
@@ -48,10 +48,13 @@ if (Astro.request.method === 'POST') {
       notice = 'Your details have been saved.';
     } else if (action === 'plan') {
       const loaves = Number(form.get('loaves')) === 2 ? 2 : 1;
+      const weekdays = normalizeWeekdays(loaves, [form.get('weekday'), form.get('weekday2')]);
       updatePlan(customerId, {
         loaves,
         cookies: Boolean(form.get('cookies')),
         rolls: Boolean(form.get('rolls')),
+        milk: Boolean(form.get('milk')),
+        weekdays,
       });
       notice = 'Your weekly order has been updated.';
     } else if (action === 'skip') {
@@ -88,6 +91,8 @@ const dash = customerDashboard(customerId);
 if (!dash) return Astro.redirect('/login');
 const { customer, subscription, deliveries, nextDelivery, nextDate } = dash;
 const status = subscription?.status ?? 'none';
+const days = listDeliveryDays();
+const currentDays = subscription?.deliveryWeekdays ?? [];
 ---
 
 <Layout title="Your account | Braw Bread" description="Manage your Braw Bread weekly subscription." noindex>
@@ -118,8 +123,9 @@ const status = subscription?.status ?? 'none';
           </p>
           {subscription && (
             <div class="mt-6 space-y-2 text-sm text-ink-muted">
-              <p>{itemsLabel(subscription.loaves, subscription.cookies, subscription.rolls)}</p>
-              <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls)}</p>
+              <p>{itemsLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk)}</p>
+              <p>{weekdaysLabel(subscription.deliveryWeekdays)}</p>
+              <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk)}</p>
               <p>First drop: {formatLongDate(subscription.startDate)}</p>
               <p>
                 Next drop: {formatLongDate(nextDate)}
@@ -129,13 +135,32 @@ const status = subscription?.status ?? 'none';
           )}
 
           {subscription && status !== 'cancelled' && (
-            <form method="post" class="mt-8 space-y-4">
+            <form method="post" id="plan-form" class="mt-8 space-y-4">
               <input type="hidden" name="action" value="plan" />
               <fieldset class="space-y-2">
                 <legend class="wordmark-sub text-[0.62rem] mb-2">Loaves</legend>
                 <label class="flex items-center gap-2 text-sm"><input type="radio" name="loaves" value="1" checked={subscription.loaves !== 2} /> One</label>
                 <label class="flex items-center gap-2 text-sm"><input type="radio" name="loaves" value="2" checked={subscription.loaves === 2} /> Two</label>
               </fieldset>
+              <fieldset class="space-y-2">
+                <legend class="wordmark-sub text-[0.62rem] mb-2">First loaf</legend>
+                <select class="input" name="weekday" required>
+                  {days.map((day) => (
+                    <option value={String(day.weekday)} selected={currentDays[0] === day.weekday}>{day.name}</option>
+                  ))}
+                </select>
+              </fieldset>
+              <fieldset id="account-second-day" class="space-y-2" hidden={subscription.loaves !== 2}>
+                <legend class="wordmark-sub text-[0.62rem] mb-2">Second loaf</legend>
+                <select class="input" name="weekday2">
+                  {days.map((day) => (
+                    <option value={String(day.weekday)} selected={(currentDays[1] ?? currentDays[0]) === day.weekday}>{day.name}</option>
+                  ))}
+                </select>
+              </fieldset>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="milk" value="yes" checked={subscription.milk} /> {products.milk.name}
+              </label>
               <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="cookies" value="yes" checked={subscription.cookies} /> {products.cookies.name}
               </label>
@@ -180,14 +205,14 @@ const status = subscription?.status ?? 'none';
         <div class="border border-ink p-6 sm:p-8">
           <p class="wordmark-sub text-[0.62rem]">Recent drops</p>
           {deliveries.length === 0 ? (
-            <p class="mt-4 text-sm text-ink-muted">No deliveries yet. They appear here once Catherine confirms your place.</p>
+            <p class="mt-4 text-sm text-ink-muted">No deliveries yet. They appear here once Catherine confirms your first drop.</p>
           ) : (
             <ul class="mt-6 divide-y divide-ink/15 text-sm">
               {deliveries.map((item) => (
                 <li class="flex items-start justify-between gap-4 py-3">
                   <span>
                     <span class="block font-semibold">{formatLongDate(item.date)}</span>
-                    <span class="text-ink-muted">{itemsLabel(item.loaves, item.cookies, item.rolls)}</span>
+                    <span class="text-ink-muted">{itemsLabel(item.loaves, item.cookies, item.rolls, item.milk)}</span>
                   </span>
                   <span class="uppercase tracking-[0.14em] text-[0.65rem]">{item.status}</span>
                 </li>
@@ -209,3 +234,16 @@ const status = subscription?.status ?? 'none';
     </div>
   </section>
 </Layout>
+
+<script>
+  const form = document.getElementById('plan-form') as HTMLFormElement | null;
+  const second = document.getElementById('account-second-day');
+  if (form && second) {
+    const update = () => {
+      const loaves = Number((form.querySelector('input[name="loaves"]:checked') as HTMLInputElement | null)?.value || 1);
+      second.hidden = loaves !== 2;
+    };
+    form.addEventListener('change', update);
+    update();
+  }
+</script>

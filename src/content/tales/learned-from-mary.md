@@ -29,4 +29,4 @@ The subscription is built around the [weekly loaf](/bakes#loaf). The [dozen cook
 
 They are extras, not the point. They are still made with the same rule Mary taught me: no shortcut that shows up in the taste.
 
-If you want a place on the first list, [claim a delivery day](/subscribe). I will bake that morning. You will know bread is coming.
+If you want a weekly loaf, [choose a delivery day](/subscribe). I will bake that morning. You will know bread is coming.

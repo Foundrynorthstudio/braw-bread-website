@@ -5,7 +5,7 @@ export const business = {
   tagline: 'Baked Goods',
   legalName: 'Braw Bread',
   description:
-    'Weekly sourdough bread deliveries, plus cookies and cinnamon rolls. Naturally leavened, baked the morning they leave the oven.',
+    'Weekly sourdough bread deliveries, plus Catherine\'s milk loaf, cookies and cinnamon rolls. Naturally leavened, baked the morning they leave the oven.',
   url: SITE_URL,
   email: 'hello@brawbread.co.uk',
   telephoneDisplay: '',
@@ -16,19 +16,28 @@ export const business = {
   deliveryDay: 'your delivery day',
   deliveryNote: 'Baked that morning and delivered the same day.',
   areaServed: 'Local weekly deliveries',
-  dailyLoafCapacity: 2,
 } as const;
 
 export const products = {
   loaf: {
     id: 'loaf',
     name: 'Sourdough loaf',
-    shortName: 'The weekly loaf',
+    shortName: 'Sourdough loaf',
     price: 3.5,
     unit: 'week',
-    detail: 'A naturally leavened country boule with a blistered crust and an open, tangy crumb.',
+    detail: 'A naturally leavened sourdough country boule with a blistered crust and an open, tangy crumb.',
     image: '/images/sourdough-loaf.jpg',
     imageAlt: 'A Braw Bread sourdough loaf in a kraft paper bag with a clear window, on a wooden bakery table.',
+  },
+  milk: {
+    id: 'milk',
+    name: "Catherine's Milk loaf",
+    shortName: 'Milk loaf',
+    price: 3.5,
+    unit: 'loaf',
+    detail: "A soft, milky loaf - a firm favourite in the Warner household. Millie can eat her body weight in mumma's milk bread.",
+    image: '/images/catherines-milk-loaf.jpg',
+    imageAlt: "Catherine's Milk loaf packed in a kraft Braw Bread bag with a clear window, showing golden pull-apart milk bread.",
   },
   cookies: {
     id: 'cookies',
@@ -72,7 +81,7 @@ export const nav = [
 
 export const defaultTitle = 'Weekly Sourdough Delivered in Scotland | Braw Bread';
 export const defaultDescription =
-  'Subscribe to weekly sourdough bread deliveries in Scotland, with cookies and cinnamon rolls when you want them. Naturally leavened, baked the morning they arrive.';
+  'Subscribe to weekly sourdough bread deliveries in Scotland, with Catherine\'s milk loaf, cookies and cinnamon rolls when you want them. Naturally leavened, baked the morning they arrive.';
 
 export function formatPrice(value: number) {
   return new Intl.NumberFormat('en-GB', {

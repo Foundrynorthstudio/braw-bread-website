@@ -7,11 +7,19 @@ import { productListJsonLd } from '../lib/seo';
 const bakes = [
   {
     ...products.loaf,
-    kicker: 'Every week',
+    kicker: 'The hero bake',
     extra: 'Long ferment, baked hot, wrapped so the crust stays lively until you tear it.',
     cta: 'Add to a subscription',
     href: '/subscribe',
     style: 'fill' as const,
+  },
+  {
+    ...products.milk,
+    kicker: 'Add-on',
+        extra: 'Soft, pale and gone in a sitting if Millie gets there first. Rides along on your delivery day.',
+    cta: 'Add the milk loaf',
+    href: '/subscribe',
+    style: 'ghost' as const,
   },
   {
     ...products.cookies,
@@ -33,8 +41,8 @@ const bakes = [
 ---
 
 <Layout
-  title="Sourdough Loaf, Cookies and Cinnamon Rolls | Braw Bread"
-  description="Weekly sourdough loaves, a dozen cookies and a tray of cinnamon rolls for delivery in Scotland. Naturally leavened, baked the morning they leave the oven."
+  title="Sourdough, Milk Loaf, Cookies and Cinnamon Rolls | Braw Bread"
+  description="Weekly sourdough loaves, Catherine's milk loaf, a dozen cookies and a tray of cinnamon rolls for delivery in Scotland. Baked the morning they leave the oven."
   crumbs={[{ name: 'The bakes', path: '/bakes' }]}
   jsonLd={productListJsonLd()}
 >
@@ -46,15 +54,17 @@ const bakes = [
         Bread first. Treats when you want them.
       </h1>
       <p class="mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
-        The subscription is built around a weekly sourdough loaf. Cookies and cinnamon rolls ride along on the same drop.
+        The subscription is built around a weekly sourdough loaf. Catherine's milk loaf, cookies and cinnamon rolls ride along on the same drop.
       </p>
     </div>
   </section>
 
-  {bakes.map((bake, index) => (
-    <section id={bake.id} class="border-t border-ink">
+  {bakes.map((bake, index) => {
+    const hero = bake.id === 'loaf';
+    return (
+    <section id={bake.id} class:list={['border-t border-ink', hero && 'bg-ink text-cream']}>
       <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 md:grid-cols-2">
-        <div class:list={['overflow-hidden border border-ink', index === 1 && 'md:order-2']}>
+        <div class:list={['overflow-hidden', !hero && 'border border-ink', index === 1 && 'md:order-2']}>
           <img
             src={bake.image}
             alt={bake.imageAlt}
@@ -67,15 +77,30 @@ const bakes = [
           />
         </div>
         <div class:list={[index === 1 && 'md:order-1']}>
-          <p class="wordmark-sub text-[0.68rem] text-ink-muted">{bake.kicker}</p>
+          <p class:list={['wordmark-sub text-[0.68rem]', hero ? 'text-cream/70' : 'text-ink-muted']}>
+            {bake.kicker}
+          </p>
           <h2 class="mt-3 text-3xl font-extrabold uppercase tracking-[0.1em]">{bake.name}</h2>
-          <p class="mt-5 text-base leading-relaxed text-ink-muted">{bake.detail} {bake.extra}</p>
+          <p class:list={['mt-5 text-base leading-relaxed', hero ? 'text-cream/75' : 'text-ink-muted']}>
+            {bake.detail} {bake.extra}
+          </p>
           <p class="mt-6 text-lg font-semibold">{formatPrice(bake.price)} / {bake.unit}</p>
-          <a href={bake.href} class:list={[bake.style === 'fill' ? 'btn-fill' : 'btn-ghost', 'mt-8']}>
+          <a
+            href={bake.href}
+            class:list={[
+              'mt-8',
+              hero
+                ? 'btn-ghost !border-cream !text-cream hover:!bg-cream hover:!text-ink'
+                : bake.style === 'fill'
+                  ? 'btn-fill'
+                  : 'btn-ghost',
+            ]}
+          >
             {bake.cta}
           </a>
         </div>
       </div>
     </section>
-  ))}
+    );
+  })}
 </Layout>

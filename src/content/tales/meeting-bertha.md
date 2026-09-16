@@ -29,6 +29,6 @@ That is the whole point of [Braw Bread](/about): a small home bakehouse, not a s
 
 The first loaves were gifts. Friends, family, anyone who would take a warm bag and send a photograph of the first slice. The list grew the way a starter grows - slowly, then all at once.
 
-I still only bake [two loaves a day](/subscribe). Fourteen places a week, fitted around the rest of life. When a day is taken, it is taken. Cookies and cinnamon rolls can ride along; they do not use a loaf place.
+I still bake from a home kitchen, fitted around the rest of life. That is the point of a small bakehouse: not a cap on customers, but a way of keeping the bread honest. Cookies and cinnamon rolls can ride along with the loaf.
 
-If you want a weekly loaf from Bertha's jar, [claim a day](/subscribe) while there is one left. She is already hungry.
+If you want a weekly loaf from Bertha's jar, [choose a day](/subscribe). She is already hungry.

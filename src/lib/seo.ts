@@ -24,11 +24,11 @@ export const indexablePages = [
 export const howItWorksSteps = [
   {
     title: 'Choose your drop',
-    body: `One loaf or two, on the day you book. Catherine bakes two loaves a day, seven days a week. Everything else is extra.`,
+    body: 'One loaf or two. Choose the morning you want the bread - two loaves can share a day, or land on two different mornings. Everything else is extra.',
   },
   {
     title: 'Add treats when you like',
-    body: 'A dozen cookies or a tray of cinnamon rolls can ride along with the bread. Say so on the form, or mention it in a note later.',
+    body: "A milk loaf, a dozen cookies or a tray of cinnamon rolls can ride along with the bread. Say so on the form, or mention it in a note later.",
   },
   {
     title: 'We bake that morning',
@@ -157,7 +157,7 @@ export function howToJsonLd(): JsonLd {
   return {
     '@type': 'HowTo',
     name: 'How a Braw Bread weekly sourdough subscription works',
-    description: 'Subscribe to a weekly sourdough loaf, baked the morning it is delivered on the day you book.',
+    description: 'Subscribe to a weekly sourdough loaf, baked the morning it is delivered on the day you choose.',
     supply: Object.values(products).map((product) => ({
       '@type': 'HowToSupply',
       name: product.name,

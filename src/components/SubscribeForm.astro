@@ -1,18 +1,19 @@
 ---
 import { formatPrice, products } from '../data/site';
-import type { DeliverySlot } from '../lib/slots';
+import { listDeliveryDays } from '../lib/dates';
 
 interface Props {
   compact?: boolean;
   error?: string;
   values?: Record<string, string>;
-  slots: DeliverySlot[];
 }
 
-const { compact = false, error = '', values = {}, slots } = Astro.props;
+const { compact = false, error = '', values = {} } = Astro.props;
+const days = listDeliveryDays();
+const twoLoaves = values.loaves === '2';
 const checked = (name: string) => values[name] === 'yes' || values[name] === '1' || values[name] === '2';
 const selectedWeekday = values.weekday ?? '';
-const openSlots = slots.filter((slot) => slot.remaining > 0).length;
+const selectedWeekday2 = values.weekday2 ?? '';
 ---
 
 <form
@@ -22,6 +23,7 @@ const openSlots = slots.filter((slot) => slot.remaining > 0).length;
   data-loaf={products.loaf.price}
   data-cookies={products.cookies.price}
   data-rolls={products.rolls.price}
+  data-milk={products.milk.price}
 >
   {error && <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
 
@@ -31,7 +33,7 @@ const openSlots = slots.filter((slot) => slot.remaining > 0).length;
       <span>
         <input type="radio" name="loaves" value="1" checked={values.loaves !== '2'} class="sr-only" />
         <span class="block text-sm font-semibold">One loaf a week</span>
-        <span class="mt-1 block text-xs opacity-70">One place on your chosen day. Baked that morning.</span>
+        <span class="mt-1 block text-xs opacity-70">One morning of your choosing. Baked that day.</span>
       </span>
       <span class="shrink-0 text-sm font-semibold">{formatPrice(products.loaf.price)}</span>
     </label>
@@ -39,58 +41,69 @@ const openSlots = slots.filter((slot) => slot.remaining > 0).length;
       <span>
         <input type="radio" name="loaves" value="2" checked={values.loaves === '2'} class="sr-only" />
         <span class="block text-sm font-semibold">Two loaves a week</span>
-        <span class="mt-1 block text-xs opacity-70">Takes the whole day. For a fuller table, or to freeze one.</span>
+        <span class="mt-1 block text-xs opacity-70">Pick two days - or the same day, if you want both together.</span>
       </span>
       <span class="shrink-0 text-sm font-semibold">{formatPrice(products.loaf.price * 2)}</span>
     </label>
   </fieldset>
 
   <fieldset class="space-y-3">
-    <legend class="wordmark-sub text-[0.68rem] mb-2">Your day</legend>
-    <p class="text-sm text-ink-muted mb-4">Two loaves a day, seven days a week. Once a day is taken, it cannot be booked.</p>
-    {openSlots === 0 ? (
-      <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">
-        The first intake is full. <a href="/contact" class="font-semibold underline underline-offset-4">Write to Catherine</a> and she will keep your name.
-      </p>
-    ) : (
+    <legend class="wordmark-sub text-[0.68rem] mb-2">Your days</legend>
+    <p class="text-sm text-ink-muted mb-4">
+      Choose the morning you want the bread. Two loaves can share a day, or land on two different mornings.
+    </p>
+    <p class="wordmark-sub text-[0.62rem]">First loaf</p>
+    <div class="grid gap-2 sm:grid-cols-2">
+      {days.map((day) => (
+        <label class="flex cursor-pointer items-start justify-between gap-3 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+          <span>
+            <input
+              type="radio"
+              name="weekday"
+              value={String(day.weekday)}
+              required
+              checked={selectedWeekday === String(day.weekday)}
+              class="sr-only"
+            />
+            <span class="block text-sm font-semibold">{day.name}</span>
+            <span class="mt-1 block text-xs opacity-70">First drop {day.firstDateLabel}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+    <div id="second-day" hidden={!twoLoaves} class="space-y-3 pt-4">
+      <p class="wordmark-sub text-[0.62rem]">Second loaf</p>
       <div class="grid gap-2 sm:grid-cols-2">
-        {slots.map((slot) => {
-          const taken = slot.remaining <= 0;
-          return (
-            <label
-              data-slot
-              data-remaining={slot.remaining}
-              class:list={[
-                'flex cursor-pointer items-start justify-between gap-3 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream',
-                taken && 'cursor-not-allowed opacity-45',
-              ]}
-            >
-              <span>
-                <input
-                  type="radio"
-                  name="weekday"
-                  value={String(slot.weekday)}
-                  required={openSlots > 0}
-                  disabled={taken}
-                  checked={selectedWeekday === String(slot.weekday)}
-                  class="sr-only"
-                />
-                <span class="block text-sm font-semibold">{slot.name}</span>
-                <span class="mt-1 block text-xs opacity-70">
-                  {taken ? 'Taken' : slot.remaining === 1 ? '1 loaf left' : `${slot.remaining} loaves left`}
-                </span>
-                {!taken && <span class="mt-1 block text-xs opacity-70">First drop {slot.firstDateLabel}</span>}
-              </span>
-            </label>
-          );
-        })}
+        {days.map((day) => (
+          <label class="flex cursor-pointer items-start justify-between gap-3 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+            <span>
+              <input
+                type="radio"
+                name="weekday2"
+                value={String(day.weekday)}
+                checked={selectedWeekday2 === String(day.weekday)}
+                class="sr-only"
+              />
+              <span class="block text-sm font-semibold">{day.name}</span>
+              <span class="mt-1 block text-xs opacity-70">First drop {day.firstDateLabel}</span>
+            </span>
+          </label>
+        ))}
       </div>
-    )}
+    </div>
   </fieldset>
 
   <fieldset class="space-y-3">
     <legend class="wordmark-sub text-[0.68rem] mb-4">Add-ons</legend>
-    <p class="text-sm text-ink-muted -mt-2 mb-3">These can ride with any subscription. They do not take a loaf place.</p>
+    <p class="text-sm text-ink-muted -mt-2 mb-3">These ride along with the first drop of the week.</p>
+    <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+      <span>
+        <input type="checkbox" name="milk" value="yes" checked={checked('milk')} class="sr-only" />
+        <span class="block text-sm font-semibold">{products.milk.name}</span>
+        <span class="mt-1 block text-xs opacity-70">{products.milk.unit} · a Warner favourite</span>
+      </span>
+      <span class="shrink-0 text-sm font-semibold">{formatPrice(products.milk.price)}</span>
+    </label>
     <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
       <span>
         <input type="checkbox" name="cookies" value="yes" checked={checked('cookies')} class="sr-only" />
@@ -150,7 +163,7 @@ const openSlots = slots.filter((slot) => slot.remaining > 0).length;
       <span id="subscribe-total" class="text-3xl font-extrabold tracking-tight">{formatPrice(products.loaf.price)}</span>
       <span class="text-ink-muted"> / week</span>
     </p>
-    <button type="submit" class="btn-fill" disabled={openSlots === 0}>Claim this place</button>
+    <button type="submit" class="btn-fill">Start a subscription</button>
   </div>
   <p class="text-xs text-ink-muted">Catherine will confirm your first drop. You can pause, skip or change add-ons from your account.</p>
 </form>
@@ -161,32 +174,30 @@ const openSlots = slots.filter((slot) => slot.remaining > 0).length;
     const loafPrice = Number(form.dataset.loaf);
     const cookiesPrice = Number(form.dataset.cookies);
     const rollsPrice = Number(form.dataset.rolls);
+    const milkPrice = Number(form.dataset.milk);
     const totalEl = document.getElementById('subscribe-total');
+    const secondDay = document.getElementById('second-day');
     const money = (n: number) =>
       new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(n);
-
-    const updateSlots = (loaves: number) => {
-      form.querySelectorAll<HTMLElement>('[data-slot]').forEach((label) => {
-        const remaining = Number(label.dataset.remaining);
-        const input = label.querySelector('input[type="radio"]') as HTMLInputElement | null;
-        if (!input) return;
-        const blocked = remaining < loaves;
-        input.disabled = blocked;
-        label.classList.toggle('opacity-45', blocked);
-        label.classList.toggle('cursor-not-allowed', blocked);
-        if (blocked && input.checked) input.checked = false;
-      });
-    };
 
     const update = () => {
       const loaves = Number((form.querySelector('input[name="loaves"]:checked') as HTMLInputElement | null)?.value || 1);
       const cookies = (form.querySelector('input[name="cookies"]') as HTMLInputElement | null)?.checked;
       const rolls = (form.querySelector('input[name="rolls"]') as HTMLInputElement | null)?.checked;
+      const milk = (form.querySelector('input[name="milk"]') as HTMLInputElement | null)?.checked;
       let total = loafPrice * loaves;
       if (cookies) total += cookiesPrice;
       if (rolls) total += rollsPrice;
+      if (milk) total += milkPrice;
       if (totalEl) totalEl.textContent = money(total);
-      updateSlots(loaves);
+      if (secondDay) {
+        const two = loaves === 2;
+        secondDay.hidden = !two;
+        secondDay.querySelectorAll<HTMLInputElement>('input[name="weekday2"]').forEach((input) => {
+          input.required = two;
+          if (!two) input.checked = false;
+        });
+      }
     };
 
     form.addEventListener('change', update);
