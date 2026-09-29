@@ -24,6 +24,7 @@ const selectedWeekday2 = values.weekday2 ?? '';
   data-cookies={products.cookies.price}
   data-rolls={products.rolls.price}
   data-milk={products.milk.price}
+  data-dimples={products.dimples.price}
 >
   {error && <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
 
@@ -106,6 +107,14 @@ const selectedWeekday2 = values.weekday2 ?? '';
     </label>
     <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
       <span>
+        <input type="checkbox" name="dimples" value="yes" checked={checked('dimples')} class="sr-only" />
+        <span class="block text-sm font-semibold">{products.dimples.name}</span>
+        <span class="mt-1 block text-xs opacity-70">{products.dimples.unit} · Millie's favourite</span>
+      </span>
+      <span class="shrink-0 text-sm font-semibold">{formatPrice(products.dimples.price)}</span>
+    </label>
+    <label class="flex cursor-pointer items-start justify-between gap-4 border border-ink p-4 has-[:checked]:bg-ink has-[:checked]:text-cream">
+      <span>
         <input type="checkbox" name="cookies" value="yes" checked={checked('cookies')} class="sr-only" />
         <span class="block text-sm font-semibold">{products.cookies.name}</span>
         <span class="mt-1 block text-xs opacity-70">{products.cookies.unit}</span>
@@ -175,6 +184,7 @@ const selectedWeekday2 = values.weekday2 ?? '';
     const cookiesPrice = Number(form.dataset.cookies);
     const rollsPrice = Number(form.dataset.rolls);
     const milkPrice = Number(form.dataset.milk);
+    const dimplesPrice = Number(form.dataset.dimples);
     const totalEl = document.getElementById('subscribe-total');
     const secondDay = document.getElementById('second-day');
     const money = (n: number) =>
@@ -185,10 +195,12 @@ const selectedWeekday2 = values.weekday2 ?? '';
       const cookies = (form.querySelector('input[name="cookies"]') as HTMLInputElement | null)?.checked;
       const rolls = (form.querySelector('input[name="rolls"]') as HTMLInputElement | null)?.checked;
       const milk = (form.querySelector('input[name="milk"]') as HTMLInputElement | null)?.checked;
+      const dimples = (form.querySelector('input[name="dimples"]') as HTMLInputElement | null)?.checked;
       let total = loafPrice * loaves;
       if (cookies) total += cookiesPrice;
       if (rolls) total += rollsPrice;
       if (milk) total += milkPrice;
+      if (dimples) total += dimplesPrice;
       if (totalEl) totalEl.textContent = money(total);
       if (secondDay) {
         const two = loaves === 2;

@@ -26,22 +26,24 @@ import {
 import { hashPassword } from './passwords';
 import type { DeliveryStatus } from './types';
 
-export function weeklyTotal(loaves: number, cookies: boolean, rolls: boolean, milk: boolean) {
+export function weeklyTotal(loaves: number, cookies: boolean, rolls: boolean, milk: boolean, dimples: boolean) {
   return (
     products.loaf.price * loaves +
     (cookies ? products.cookies.price : 0) +
     (rolls ? products.rolls.price : 0) +
-    (milk ? products.milk.price : 0)
+    (milk ? products.milk.price : 0) +
+    (dimples ? products.dimples.price : 0)
   );
 }
 
-export function weeklyTotalLabel(loaves: number, cookies: boolean, rolls: boolean, milk: boolean) {
-  return `${formatPrice(weeklyTotal(loaves, cookies, rolls, milk))} / week`;
+export function weeklyTotalLabel(loaves: number, cookies: boolean, rolls: boolean, milk: boolean, dimples: boolean) {
+  return `${formatPrice(weeklyTotal(loaves, cookies, rolls, milk, dimples))} / week`;
 }
 
-export function itemsLabel(loaves: number, cookies: boolean, rolls: boolean, milk: boolean) {
+export function itemsLabel(loaves: number, cookies: boolean, rolls: boolean, milk: boolean, dimples: boolean) {
   const items = [`${loaves} loaf${loaves === 1 ? '' : 'es'}`];
   if (milk) items.push("Catherine's Milk loaf");
+  if (dimples) items.push('a dozen Simple Dimples');
   if (cookies) items.push('a dozen cookies');
   if (rolls) items.push('a tray of cinnamon rolls');
   return items.join(', ');
@@ -63,6 +65,7 @@ export function signupCustomer(input: {
   cookies: boolean;
   rolls: boolean;
   milk: boolean;
+  dimples: boolean;
   weekdays: number[];
 }) {
   if (getCustomerByEmail(input.email)) {
@@ -84,6 +87,7 @@ export function signupCustomer(input: {
     cookies: input.cookies,
     rolls: input.rolls,
     milk: input.milk,
+    dimples: input.dimples,
     startDate,
     deliveryWeekdays: input.weekdays,
   });
@@ -105,6 +109,7 @@ export function ensureDeliveriesForDate(date: string) {
       cookies: extras && subscription.cookies,
       rolls: extras && subscription.rolls,
       milk: extras && subscription.milk,
+      dimples: extras && subscription.dimples,
     });
   }
 }
@@ -139,6 +144,7 @@ export function skipNextDelivery(customerId: string) {
         cookies: extras && subscription.cookies,
         rolls: extras && subscription.rolls,
         milk: extras && subscription.milk,
+        dimples: extras && subscription.dimples,
       });
     }
     skipped += 1;
@@ -188,7 +194,7 @@ export function activateSubscription(customerId: string) {
 
 export function updatePlan(
   customerId: string,
-  input: { loaves: number; cookies: boolean; rolls: boolean; milk: boolean; weekdays: number[] },
+  input: { loaves: number; cookies: boolean; rolls: boolean; milk: boolean; dimples: boolean; weekdays: number[] },
 ) {
   const subscription = requireActiveOrPending(customerId);
   const startDate = subscription.startDate < todayIso() ? subscription.startDate : nextDateForWeekdays(input.weekdays);
@@ -208,6 +214,7 @@ export function updatePlan(
       cookies: extras && input.cookies,
       rolls: extras && input.rolls,
       milk: extras && input.milk,
+      dimples: extras && input.dimples,
     });
   }
   return next;

@@ -25,6 +25,7 @@ export type Subscription = {
   cookies: boolean;
   rolls: boolean;
   milk: boolean;
+  dimples: boolean;
   startDate: string;
   deliveryWeekdays: number[];
   cancelledAt: string;
@@ -42,6 +43,7 @@ export type Delivery = {
   cookies: boolean;
   rolls: boolean;
   milk: boolean;
+  dimples: boolean;
   notes: string;
 };
 

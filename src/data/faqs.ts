@@ -11,11 +11,11 @@ export const faqs = [
   },
   {
     q: 'Do I have to take extras every week?',
-    a: "No. The sourdough loaf is the standing order. Catherine's milk loaf, cookies and cinnamon rolls are extras - add them when you subscribe, or change them later in your account.",
+    a: "No. The sourdough loaf is the standing order. Catherine's milk loaf, Simple Dimples, cookies and cinnamon rolls are extras - add them when you subscribe, or change them later in your account.",
   },
   {
     q: 'How do I change my order?',
-    a: 'Log in to your account to update loaves, delivery days, milk loaf, cookies and cinnamon rolls, skip a week, pause, or change your address and phone number.',
+    a: 'Log in to your account to update loaves, delivery days, milk loaf, Simple Dimples, cookies and cinnamon rolls, skip a week, pause, or change your address and phone number.',
   },
   {
     q: 'How do I pay?',

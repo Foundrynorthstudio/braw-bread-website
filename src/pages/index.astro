@@ -12,7 +12,7 @@ const steps = [
   {
     n: '01',
     title: 'Subscribe',
-    body: 'Pick your weekly sourdough, then add milk loaf, cookies or cinnamon rolls whenever you like.',
+    body: 'Pick your weekly sourdough, then add milk loaf, Simple Dimples, cookies or cinnamon rolls whenever you like.',
   },
   {
     n: '02',
@@ -26,7 +26,7 @@ const steps = [
   },
 ];
 
-const bakes = [products.loaf, products.milk, products.cookies, products.rolls];
+const bakes = [products.loaf, products.milk, products.dimples, products.cookies, products.rolls];
 ---
 
 <Layout jsonLd={productListJsonLd()}>
@@ -38,7 +38,7 @@ const bakes = [products.loaf, products.milk, products.cookies, products.rolls];
         Weekly sourdough, delivered
       </h1>
       <p class="mt-6 max-w-lg text-base leading-relaxed text-ink-muted sm:text-lg">
-        A naturally leavened loaf on the day you book, still crackling from the oven. Milk loaf, cookies and cinnamon rolls when you want them.
+        A naturally leavened loaf on the day you book, still crackling from the oven. Milk loaf, Simple Dimples, cookies and cinnamon rolls when you want them.
       </p>
       <div class="mt-10 flex flex-col items-center gap-3 sm:flex-row">
         <a href="/subscribe" class="btn-fill">Start a subscription</a>
@@ -85,7 +85,7 @@ const bakes = [products.loaf, products.milk, products.cookies, products.rolls];
         </a>
       </div>
 
-      <div class="mt-12 grid gap-px bg-ink sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-12 grid gap-px bg-ink sm:grid-cols-2 lg:grid-cols-3">
         {bakes.map((bake) => {
           const hero = bake.id === 'loaf';
           return (
@@ -188,7 +188,7 @@ const bakes = [products.loaf, products.milk, products.cookies, products.rolls];
     <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-center">
       <div>
         <h2 class="text-3xl font-extrabold uppercase tracking-[0.08em]">A loaf on the doorstep, on your day.</h2>
-        <p class="mt-4 max-w-xl text-ink-muted">Pause for holidays. Skip a week. Add milk loaf or cinnamon rolls when the house needs them.</p>
+        <p class="mt-4 max-w-xl text-ink-muted">Pause for holidays. Skip a week. Add milk loaf, Simple Dimples or cinnamon rolls when the house needs them.</p>
       </div>
       <a href="/subscribe" class="btn-fill shrink-0">Subscribe</a>
     </div>

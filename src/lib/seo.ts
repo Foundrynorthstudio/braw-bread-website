@@ -28,7 +28,7 @@ export const howItWorksSteps = [
   },
   {
     title: 'Add treats when you like',
-    body: "A milk loaf, a dozen cookies or a tray of cinnamon rolls can ride along with the bread. Say so on the form, or mention it in a note later.",
+    body: "A milk loaf, Simple Dimples, a dozen cookies or a tray of cinnamon rolls can ride along with the bread. Say so on the form, or mention it in a note later.",
   },
   {
     title: 'We bake that morning',

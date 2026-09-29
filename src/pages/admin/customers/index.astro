@@ -54,7 +54,7 @@ const customers = searchCustomers(q).map((customer) => ({
               </td>
               <td class="px-4 py-3">
                 {customer.subscription
-                  ? itemsLabel(customer.subscription.loaves, customer.subscription.cookies, customer.subscription.rolls, customer.subscription.milk)
+                  ? itemsLabel(customer.subscription.loaves, customer.subscription.cookies, customer.subscription.rolls, customer.subscription.milk, customer.subscription.dimples)
                   : '-'}
               </td>
             </tr>

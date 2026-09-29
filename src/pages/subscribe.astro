@@ -31,6 +31,7 @@ if (Astro.request.method === 'POST') {
     cookies: form.get('cookies') ? 'yes' : '',
     rolls: form.get('rolls') ? 'yes' : '',
     milk: form.get('milk') ? 'yes' : '',
+    dimples: form.get('dimples') ? 'yes' : '',
   };
   const password = String(form.get('password') ?? '');
   const confirm = String(form.get('confirm') ?? '');
@@ -58,6 +59,7 @@ if (Astro.request.method === 'POST') {
         cookies: Boolean(values.cookies),
         rolls: Boolean(values.rolls),
         milk: Boolean(values.milk),
+        dimples: Boolean(values.dimples),
         weekdays,
       });
       createCustomerSession(Astro.cookies, customer.id);
@@ -71,7 +73,7 @@ if (Astro.request.method === 'POST') {
 
 <Layout
   title="Start a Weekly Sourdough Subscription | Braw Bread"
-  description="Subscribe to weekly sourdough from Catherine's home bakehouse in Scotland. Choose one loaf or two, pick your delivery days, and add milk loaf, cookies or cinnamon rolls."
+  description="Subscribe to weekly sourdough from Catherine's home bakehouse in Scotland. Choose one loaf or two, pick your delivery days, and add milk loaf, Simple Dimples, cookies or cinnamon rolls."
   crumbs={[{ name: 'Subscribe', path: '/subscribe' }]}
 >
   <Breadcrumbs items={[{ name: 'Subscribe' }]} />
@@ -87,7 +89,7 @@ if (Astro.request.method === 'POST') {
         <ul class="mt-8 space-y-3 text-sm text-ink-muted">
           <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Baked the morning of your delivery</li>
           <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Two loaves can share a day, or land on two mornings</li>
-          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Milk loaf, cookies and cinnamon rolls on any subscription</li>
+          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Milk loaf, Simple Dimples, cookies and cinnamon rolls on any subscription</li>
           <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Pause or skip any week</li>
         </ul>
         <p class="mt-8 text-sm">

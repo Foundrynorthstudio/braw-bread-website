@@ -16,8 +16,16 @@ const bakes = [
   {
     ...products.milk,
     kicker: 'Add-on',
-        extra: 'Soft, pale and gone in a sitting if Millie gets there first. Rides along on your delivery day.',
+    extra: 'Soft, pale and gone in a sitting if Millie gets there first. Rides along on your delivery day.',
     cta: 'Add the milk loaf',
+    href: '/subscribe',
+    style: 'ghost' as const,
+  },
+  {
+    ...products.dimples,
+    kicker: 'Add-on',
+    extra: 'The Warner household eats them by the dozen. Packed in a box, ready for the tin.',
+    cta: 'Add Simple Dimples',
     href: '/subscribe',
     style: 'ghost' as const,
   },
@@ -41,8 +49,8 @@ const bakes = [
 ---
 
 <Layout
-  title="Sourdough, Milk Loaf, Cookies and Cinnamon Rolls | Braw Bread"
-  description="Weekly sourdough loaves, Catherine's milk loaf, a dozen cookies and a tray of cinnamon rolls for delivery in Scotland. Baked the morning they leave the oven."
+  title="Sourdough, Milk Loaf, Simple Dimples, Cookies and Cinnamon Rolls | Braw Bread"
+  description="Weekly sourdough loaves, Catherine's milk loaf, Simple Dimples, a dozen cookies and a tray of cinnamon rolls for delivery in Scotland. Baked the morning they leave the oven."
   crumbs={[{ name: 'The bakes', path: '/bakes' }]}
   jsonLd={productListJsonLd()}
 >
@@ -54,7 +62,7 @@ const bakes = [
         Bread first. Treats when you want them.
       </h1>
       <p class="mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
-        The subscription is built around a weekly sourdough loaf. Catherine's milk loaf, cookies and cinnamon rolls ride along on the same drop.
+        The subscription is built around a weekly sourdough loaf. Catherine's milk loaf, Simple Dimples, cookies and cinnamon rolls ride along on the same drop.
       </p>
     </div>
   </section>

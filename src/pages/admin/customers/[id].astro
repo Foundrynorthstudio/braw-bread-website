@@ -83,9 +83,9 @@ const deliveries = listDeliveriesForCustomer(id, 24);
       {subscription ? (
         <div class="mt-6 space-y-2 text-sm">
           <p class="text-lg font-extrabold uppercase tracking-[0.08em]">{subscription.status}</p>
-          <p>{itemsLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk)}</p>
+          <p>{itemsLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk, subscription.dimples)}</p>
           <p>{weekdaysLabel(subscription.deliveryWeekdays)}</p>
-          <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk)}</p>
+          <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk, subscription.dimples)}</p>
           <p>Starts {formatLongDate(subscription.startDate)}</p>
         </div>
       ) : (
@@ -120,7 +120,7 @@ const deliveries = listDeliveriesForCustomer(id, 24);
           <li class="flex items-start justify-between gap-4 px-6 py-3">
             <span>
               <span class="block font-semibold">{formatLongDate(item.date)}</span>
-              <span class="text-ink-muted">{itemsLabel(item.loaves, item.cookies, item.rolls, item.milk)}</span>
+              <span class="text-ink-muted">{itemsLabel(item.loaves, item.cookies, item.rolls, item.milk, item.dimples)}</span>
             </span>
             <span class="text-[0.65rem] uppercase tracking-[0.14em]">{item.status}</span>
           </li>

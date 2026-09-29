@@ -5,7 +5,7 @@ export const business = {
   tagline: 'Baked Goods',
   legalName: 'Braw Bread',
   description:
-    'Weekly sourdough bread deliveries, plus Catherine\'s milk loaf, cookies and cinnamon rolls. Naturally leavened, baked the morning they leave the oven.',
+    'Weekly sourdough bread deliveries, plus Catherine\'s milk loaf, Simple Dimples, cookies and cinnamon rolls. Naturally leavened, baked the morning they leave the oven.',
   url: SITE_URL,
   email: 'hello@brawbread.co.uk',
   telephoneDisplay: '',
@@ -38,6 +38,16 @@ export const products = {
     detail: "A soft, milky loaf - a firm favourite in the Warner household. Millie can eat her body weight in milk bread.",
     image: '/images/catherines-milk-loaf.jpg',
     imageAlt: "Catherine's Milk loaf packed in a kraft Braw Bread bag with a clear window, showing golden pull-apart milk bread.",
+  },
+  dimples: {
+    id: 'dimples',
+    name: 'Simple Dimples',
+    shortName: 'Simple Dimples',
+    price: 4.5,
+    unit: 'dozen',
+    detail: "Millie's favourite to make and eat. Thick cookies with a dent in the middle, each one holding a giant milk chocolate button and a pinch of sea salt.",
+    image: '/images/simple-dimples.jpg',
+    imageAlt: 'A kraft Braw Bread box of Simple Dimples: thick cookies with milk chocolate buttons and sea salt, tied with twine.',
   },
   cookies: {
     id: 'cookies',
@@ -81,7 +91,7 @@ export const nav = [
 
 export const defaultTitle = 'Weekly Sourdough Delivered in Scotland | Braw Bread';
 export const defaultDescription =
-  'Subscribe to weekly sourdough bread deliveries in Scotland, with Catherine\'s milk loaf, cookies and cinnamon rolls when you want them. Naturally leavened, baked the morning they arrive.';
+  'Subscribe to weekly sourdough bread deliveries in Scotland, with Catherine\'s milk loaf, Simple Dimples, cookies and cinnamon rolls when you want them. Naturally leavened, baked the morning they arrive.';
 
 export function formatPrice(value: number) {
   return new Intl.NumberFormat('en-GB', {

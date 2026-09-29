@@ -49,6 +49,7 @@ function getDb() {
         cookies INTEGER NOT NULL,
         rolls INTEGER NOT NULL,
         milk INTEGER NOT NULL DEFAULT 0,
+        dimples INTEGER NOT NULL DEFAULT 0,
         start_date TEXT NOT NULL,
         delivery_weekdays TEXT NOT NULL DEFAULT '[]',
         cancelled_at TEXT NOT NULL DEFAULT '',
@@ -69,6 +70,7 @@ function getDb() {
         cookies INTEGER NOT NULL,
         rolls INTEGER NOT NULL,
         milk INTEGER NOT NULL DEFAULT 0,
+        dimples INTEGER NOT NULL DEFAULT 0,
         notes TEXT NOT NULL DEFAULT '',
         UNIQUE (customer_id, date),
         FOREIGN KEY (customer_id) REFERENCES customers(id),
@@ -79,6 +81,8 @@ function getDb() {
     `);
     ensureColumn('subscriptions', 'milk', 'INTEGER NOT NULL DEFAULT 0');
     ensureColumn('deliveries', 'milk', 'INTEGER NOT NULL DEFAULT 0');
+    ensureColumn('subscriptions', 'dimples', 'INTEGER NOT NULL DEFAULT 0');
+    ensureColumn('deliveries', 'dimples', 'INTEGER NOT NULL DEFAULT 0');
     ensureColumn('subscriptions', 'delivery_weekdays', "TEXT NOT NULL DEFAULT '[]'");
     seedDevAccounts();
   }
@@ -102,6 +106,7 @@ function seedDevAccounts() {
     cookies: true,
     rolls: false,
     milk: false,
+    dimples: false,
     startDate: nextFridayOnOrAfter(),
     deliveryWeekdays: [5],
   });
@@ -135,6 +140,7 @@ function mapSubscription(row: Record<string, unknown>): Subscription {
     cookies: Boolean(row.cookies),
     rolls: Boolean(row.rolls),
     milk: Boolean(row.milk),
+    dimples: Boolean(row.dimples),
     startDate: String(row.start_date),
     deliveryWeekdays: weekdaysFromStored(String(row.delivery_weekdays ?? ''), Number(row.loaves), String(row.start_date)),
     cancelledAt: String(row.cancelled_at),
@@ -154,6 +160,7 @@ function mapDelivery(row: Record<string, unknown>): Delivery {
     cookies: Boolean(row.cookies),
     rolls: Boolean(row.rolls),
     milk: Boolean(row.milk),
+    dimples: Boolean(row.dimples),
     notes: String(row.notes),
   };
 }
@@ -230,6 +237,7 @@ export function createSubscription(input: {
   cookies: boolean;
   rolls: boolean;
   milk: boolean;
+  dimples: boolean;
   startDate: string;
   deliveryWeekdays: number[];
 }) {
@@ -237,8 +245,8 @@ export function createSubscription(input: {
   const now = nowIso();
   getDb()
     .prepare(
-      `INSERT INTO subscriptions (id, customer_id, created_at, updated_at, status, loaves, cookies, rolls, milk, start_date, delivery_weekdays, cancelled_at)
-       VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, '')`,
+      `INSERT INTO subscriptions (id, customer_id, created_at, updated_at, status, loaves, cookies, rolls, milk, dimples, start_date, delivery_weekdays, cancelled_at)
+       VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, '')`,
     )
     .run(
       id,
@@ -249,6 +257,7 @@ export function createSubscription(input: {
       input.cookies ? 1 : 0,
       input.rolls ? 1 : 0,
       input.milk ? 1 : 0,
+      input.dimples ? 1 : 0,
       input.startDate,
       stringifyWeekdays(input.deliveryWeekdays),
     );
@@ -269,7 +278,7 @@ export function getSubscriptionByCustomerId(customerId: string) {
 
 export function updateSubscription(
   id: string,
-  input: Partial<Pick<Subscription, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'startDate' | 'deliveryWeekdays' | 'cancelledAt'>>,
+  input: Partial<Pick<Subscription, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'dimples' | 'startDate' | 'deliveryWeekdays' | 'cancelledAt'>>,
 ) {
   const current = getSubscriptionById(id);
   if (!current) return null;
@@ -279,13 +288,14 @@ export function updateSubscription(
     cookies: input.cookies ?? current.cookies,
     rolls: input.rolls ?? current.rolls,
     milk: input.milk ?? current.milk,
+    dimples: input.dimples ?? current.dimples,
     startDate: input.startDate ?? current.startDate,
     deliveryWeekdays: input.deliveryWeekdays ?? current.deliveryWeekdays,
     cancelledAt: input.cancelledAt ?? current.cancelledAt,
   };
   getDb()
     .prepare(
-      `UPDATE subscriptions SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, start_date = ?, delivery_weekdays = ?, cancelled_at = ? WHERE id = ?`,
+      `UPDATE subscriptions SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, start_date = ?, delivery_weekdays = ?, cancelled_at = ? WHERE id = ?`,
     )
     .run(
       nowIso(),
@@ -294,6 +304,7 @@ export function updateSubscription(
       next.cookies ? 1 : 0,
       next.rolls ? 1 : 0,
       next.milk ? 1 : 0,
+      next.dimples ? 1 : 0,
       next.startDate,
       stringifyWeekdays(next.deliveryWeekdays),
       next.cancelledAt,
@@ -330,6 +341,7 @@ export function createDelivery(input: {
   cookies: boolean;
   rolls: boolean;
   milk: boolean;
+  dimples: boolean;
   notes?: string;
 }) {
   const existing = getDeliveryByCustomerAndDate(input.customerId, input.date);
@@ -338,8 +350,8 @@ export function createDelivery(input: {
   const now = nowIso();
   getDb()
     .prepare(
-      `INSERT INTO deliveries (id, customer_id, subscription_id, created_at, updated_at, date, status, loaves, cookies, rolls, milk, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO deliveries (id, customer_id, subscription_id, created_at, updated_at, date, status, loaves, cookies, rolls, milk, dimples, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -353,6 +365,7 @@ export function createDelivery(input: {
       input.cookies ? 1 : 0,
       input.rolls ? 1 : 0,
       input.milk ? 1 : 0,
+      input.dimples ? 1 : 0,
       input.notes ?? '',
     );
   return getDeliveryById(id)!;
@@ -363,7 +376,7 @@ export function getDeliveryById(id: string) {
   return row ? mapDelivery(row) : null;
 }
 
-export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'notes'>>) {
+export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'dimples' | 'notes'>>) {
   const current = getDeliveryById(id);
   if (!current) return null;
   const next = {
@@ -372,11 +385,12 @@ export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status
     cookies: input.cookies ?? current.cookies,
     rolls: input.rolls ?? current.rolls,
     milk: input.milk ?? current.milk,
+    dimples: input.dimples ?? current.dimples,
     notes: input.notes ?? current.notes,
   };
   getDb()
-    .prepare(`UPDATE deliveries SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, notes = ? WHERE id = ?`)
-    .run(nowIso(), next.status, next.loaves, next.cookies ? 1 : 0, next.rolls ? 1 : 0, next.milk ? 1 : 0, next.notes, id);
+    .prepare(`UPDATE deliveries SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, notes = ? WHERE id = ?`)
+    .run(nowIso(), next.status, next.loaves, next.cookies ? 1 : 0, next.rolls ? 1 : 0, next.milk ? 1 : 0, next.dimples ? 1 : 0, next.notes, id);
   return getDeliveryById(id);
 }
 

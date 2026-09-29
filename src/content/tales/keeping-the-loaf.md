@@ -34,6 +34,6 @@ Do not seal a warm loaf in plastic. You will trap moisture and soften the crust 
 
 ## The extras
 
-A [dozen cookies](/bakes#cookies) will sit happily in a tin. A [tray of cinnamon rolls](/bakes#rolls) wants a low oven for a few minutes before you eat them - the glaze comes back to life.
+A [dozen cookies](/bakes#cookies) will sit happily in a tin. [Simple Dimples](/bakes#dimples) keep too - the chocolate button is the first thing Millie goes for. A [tray of cinnamon rolls](/bakes#rolls) wants a low oven for a few minutes before you eat them - the glaze comes back to life.
 
 The loaf is the standing order. The rest is for the weeks that need them.
