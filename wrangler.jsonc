@@ -7,8 +7,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "routes": [
-    { "pattern": "brawbread.co.uk", "custom_domain": true },
-    { "pattern": "www.brawbread.co.uk", "custom_domain": true }
+    { "pattern": "brawbread.co.uk", "custom_domain": true }
   ],
   "assets": {
     "directory": "./dist",

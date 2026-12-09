@@ -27,10 +27,11 @@ Customers, subscriptions, the weekly round and contact-form messages are stored 
 
 ## Deploy
 
-Hosted on Cloudflare Workers (`braw-bread`) with custom domains `brawbread.co.uk` and `www.brawbread.co.uk`.
+Hosted on Cloudflare Workers (`braw-bread`) on `brawbread.co.uk`. A second tiny Worker in `redirect-www/` (`braw-bread-www`) owns `www.brawbread.co.uk` and 301s everything to the apex. DNS for the domain is on Cloudflare; GoDaddy is only the registrar.
 
 ```bash
-npm run deploy
+npm run deploy        # the site
+npm run deploy:www    # the www redirect, rarely needed
 ```
 
 Production secrets are set with `npx wrangler secret put <NAME>`: `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `SESSION_SECRET`.

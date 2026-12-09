@@ -1,0 +1,9 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "braw-bread-www",
+  "account_id": "5722000f882f8635263687ba35892740",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "www.brawbread.co.uk", "custom_domain": true }]
+}
