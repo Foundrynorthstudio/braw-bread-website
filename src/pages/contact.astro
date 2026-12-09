@@ -1,7 +1,33 @@
 ---
+export const prerender = false;
+
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { business } from '../data/site';
+import { createMessage } from '../lib/db';
+
+const sent = Astro.url.searchParams.get('sent') === '1';
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const name = String(form.get('name') ?? '').trim().slice(0, 200);
+  const email = String(form.get('email') ?? '').trim().slice(0, 200);
+  const message = String(form.get('message') ?? '').trim().slice(0, 5000);
+  if (form.get('bot-field')) {
+    return Astro.redirect('/contact?sent=1');
+  }
+  if (!name || !email.includes('@') || !message) {
+    error = 'Please add your name, email and a message.';
+  } else {
+    try {
+      await createMessage({ name, email, message });
+      return Astro.redirect('/contact?sent=1');
+    } catch {
+      error = `That did not send. Please email ${business.email} instead.`;
+    }
+  }
+}
 ---
 
 <Layout
@@ -27,12 +53,10 @@ import { business } from '../data/site';
       <form
         name="contact"
         method="POST"
-        data-netlify="true"
-        netlify-honeypot="bot-field"
         class="border border-ink p-6 sm:p-10 space-y-6"
         id="contact-form"
       >
-        <input type="hidden" name="form-name" value="contact" />
+        {error && <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
         <p class="hidden">
           <label>Do not fill this out <input name="bot-field" /></label>
         </p>
@@ -49,22 +73,12 @@ import { business } from '../data/site';
           <textarea class="input min-h-32 resize-y" name="message" required></textarea>
         </label>
         <button type="submit" class="btn-fill w-full sm:w-auto">Send</button>
-        <p id="contact-success" class="hidden border border-ink bg-cream-deep px-4 py-3 text-sm">
-          Thank you. We will write back shortly.
-        </p>
+        {sent && (
+          <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">
+            Thank you. We will write back shortly.
+          </p>
+        )}
       </form>
     </div>
   </section>
 </Layout>
-
-<script>
-  const form = document.getElementById('contact-form') as HTMLFormElement | null;
-  const success = document.getElementById('contact-success');
-  form?.addEventListener('submit', (event) => {
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-      event.preventDefault();
-      success?.classList.remove('hidden');
-      form.reset();
-    }
-  });
-</script>

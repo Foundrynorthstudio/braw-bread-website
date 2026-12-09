@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "braw-bread",
+  "account_id": "5722000f882f8635263687ba35892740",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "brawbread.co.uk", "custom_domain": true },
+    { "pattern": "www.brawbread.co.uk", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "braw-bread",
+      "database_id": "72dc642a-ceb0-46aa-aabf-204c82ca07f6",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

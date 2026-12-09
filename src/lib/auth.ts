@@ -8,7 +8,9 @@ const CUSTOMER_COOKIE = 'braw_customer';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
 
 function sign(value: string) {
-  return createHmac('sha256', sessionSecret()).update(value).digest('hex');
+  const secret = sessionSecret();
+  if (!secret) throw new Error('SESSION_SECRET is not set.');
+  return createHmac('sha256', secret).update(value).digest('hex');
 }
 
 function cookieOptions() {
@@ -36,6 +38,7 @@ function readSigned(raw: string | undefined, prefix: string) {
 
 export function verifyAdminCredentials(username: string, password: string) {
   const expected = adminCredentials();
+  if (!expected.username || !expected.password) return false;
   return (
     safeEqual(username.trim().toLowerCase(), expected.username.toLowerCase()) &&
     safeEqual(password, expected.password)

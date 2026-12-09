@@ -23,7 +23,7 @@ if (Astro.request.method === 'POST') {
   try {
     if (action === 'status') {
       const status = String(form.get('status') ?? '') as DeliveryStatus;
-      setDeliveryStatus(id, status);
+      await setDeliveryStatus(id, status);
       notice = 'Delivery updated.';
     }
   } catch (err) {
@@ -35,12 +35,14 @@ if (Astro.request.method === 'POST') {
   return Astro.redirect(`/admin?${params.toString()}`);
 }
 
-ensureDeliveriesForDate(date);
-const deliveries = listDeliveriesForDate(date);
-const pending = listSubscriptionsByStatus('pending').map((sub) => ({
-  ...sub,
-  customer: getCustomerById(sub.customerId),
-}));
+await ensureDeliveriesForDate(date);
+const deliveries = await listDeliveriesForDate(date);
+const pending = await Promise.all(
+  (await listSubscriptionsByStatus('pending')).map(async (sub) => ({
+    ...sub,
+    customer: await getCustomerById(sub.customerId),
+  })),
+);
 const due = deliveries.filter((row) => row.status === 'scheduled' || row.status === 'packed' || row.status === 'out').length;
 ---
 

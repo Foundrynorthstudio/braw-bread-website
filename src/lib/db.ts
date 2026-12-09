@@ -1,106 +1,42 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { env } from 'cloudflare:workers';
 import { nextFridayOnOrAfter, stringifyWeekdays, weekdaysFromStored } from './dates';
 import { nextId, nowIso } from './ids';
 import { hashPassword } from './passwords';
-import type { Customer, Delivery, DeliveryRow, DeliveryStatus, Subscription, SubscriptionStatus } from './types';
+import type { Customer, Delivery, DeliveryRow, DeliveryStatus, Message, Subscription, SubscriptionStatus } from './types';
 
-const onNetlify = Boolean(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME);
-const dbPath = onNetlify ? '/tmp/braw-bread.db' : resolve(process.cwd(), 'data/braw-bread.db');
+type Row = Record<string, unknown>;
 
-let db: DatabaseSync | undefined;
+let devSeed: Promise<void> | undefined;
+let seeding = false;
 
-function ensureColumn(table: string, column: string, definition: string) {
-  if (!db) return;
-  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
-  if (cols.some((col) => col.name === column)) return;
-  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
-}
-
-function getDb() {
-  if (!db) {
-    mkdirSync(dirname(dbPath), { recursive: true });
-    db = new DatabaseSync(dbPath);
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS customers (
-        id TEXT PRIMARY KEY,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        name TEXT NOT NULL,
-        phone TEXT NOT NULL,
-        email TEXT NOT NULL UNIQUE,
-        password_hash TEXT NOT NULL,
-        address TEXT NOT NULL,
-        postcode TEXT NOT NULL,
-        notes TEXT NOT NULL DEFAULT '',
-        admin_notes TEXT NOT NULL DEFAULT ''
-      );
-      CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
-      CREATE INDEX IF NOT EXISTS idx_customers_name ON customers(name);
-
-      CREATE TABLE IF NOT EXISTS subscriptions (
-        id TEXT PRIMARY KEY,
-        customer_id TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        status TEXT NOT NULL,
-        loaves INTEGER NOT NULL,
-        cookies INTEGER NOT NULL,
-        rolls INTEGER NOT NULL,
-        milk INTEGER NOT NULL DEFAULT 0,
-        dimples INTEGER NOT NULL DEFAULT 0,
-        start_date TEXT NOT NULL,
-        delivery_weekdays TEXT NOT NULL DEFAULT '[]',
-        cancelled_at TEXT NOT NULL DEFAULT '',
-        FOREIGN KEY (customer_id) REFERENCES customers(id)
-      );
-      CREATE INDEX IF NOT EXISTS idx_subs_customer ON subscriptions(customer_id);
-      CREATE INDEX IF NOT EXISTS idx_subs_status ON subscriptions(status);
-
-      CREATE TABLE IF NOT EXISTS deliveries (
-        id TEXT PRIMARY KEY,
-        customer_id TEXT NOT NULL,
-        subscription_id TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        date TEXT NOT NULL,
-        status TEXT NOT NULL,
-        loaves INTEGER NOT NULL,
-        cookies INTEGER NOT NULL,
-        rolls INTEGER NOT NULL,
-        milk INTEGER NOT NULL DEFAULT 0,
-        dimples INTEGER NOT NULL DEFAULT 0,
-        notes TEXT NOT NULL DEFAULT '',
-        UNIQUE (customer_id, date),
-        FOREIGN KEY (customer_id) REFERENCES customers(id),
-        FOREIGN KEY (subscription_id) REFERENCES subscriptions(id)
-      );
-      CREATE INDEX IF NOT EXISTS idx_deliveries_date ON deliveries(date);
-      CREATE INDEX IF NOT EXISTS idx_deliveries_customer ON deliveries(customer_id, date);
-    `);
-    ensureColumn('subscriptions', 'milk', 'INTEGER NOT NULL DEFAULT 0');
-    ensureColumn('deliveries', 'milk', 'INTEGER NOT NULL DEFAULT 0');
-    ensureColumn('subscriptions', 'dimples', 'INTEGER NOT NULL DEFAULT 0');
-    ensureColumn('deliveries', 'dimples', 'INTEGER NOT NULL DEFAULT 0');
-    ensureColumn('subscriptions', 'delivery_weekdays', "TEXT NOT NULL DEFAULT '[]'");
-    seedDevAccounts();
+async function db() {
+  if (import.meta.env.DEV && !seeding) {
+    devSeed ??= (async () => {
+      seeding = true;
+      try {
+        await seedDevAccounts();
+      } finally {
+        seeding = false;
+      }
+    })();
+    await devSeed;
   }
-  return db;
+  return env.DB;
 }
 
-function seedDevAccounts() {
-  if (getCustomerByEmail('1')) return;
-  const customer = createCustomer({
+async function seedDevAccounts() {
+  const existing = await env.DB.prepare('SELECT id FROM customers WHERE email = ?').bind('1').first();
+  if (existing) return;
+  const customer = await createCustomer({
     name: 'Dev Customer',
     phone: '07700900123',
     email: '1',
-    passwordHash: hashPassword('1234'),
+    passwordHash: await hashPassword('1234'),
     address: '1 Bakehouse Lane',
     postcode: 'FK1 1AA',
     notes: 'Dummy account for local development.',
   });
-  const subscription = createSubscription({
+  const subscription = await createSubscription({
     customerId: customer.id,
     loaves: 1,
     cookies: true,
@@ -110,10 +46,23 @@ function seedDevAccounts() {
     startDate: nextFridayOnOrAfter(),
     deliveryWeekdays: [5],
   });
-  updateSubscription(subscription.id, { status: 'active' });
+  await updateSubscription(subscription.id, { status: 'active' });
 }
 
-function mapCustomer(row: Record<string, unknown>): Customer {
+async function first(sql: string, ...params: unknown[]) {
+  return (await db()).prepare(sql).bind(...params).first<Row>();
+}
+
+async function all(sql: string, ...params: unknown[]) {
+  const { results } = await (await db()).prepare(sql).bind(...params).all<Row>();
+  return results;
+}
+
+async function run(sql: string, ...params: unknown[]) {
+  await (await db()).prepare(sql).bind(...params).run();
+}
+
+function mapCustomer(row: Row): Customer {
   return {
     id: String(row.id),
     createdAt: String(row.created_at),
@@ -129,7 +78,7 @@ function mapCustomer(row: Record<string, unknown>): Customer {
   };
 }
 
-function mapSubscription(row: Record<string, unknown>): Subscription {
+function mapSubscription(row: Row): Subscription {
   return {
     id: String(row.id),
     customerId: String(row.customer_id),
@@ -147,7 +96,7 @@ function mapSubscription(row: Record<string, unknown>): Subscription {
   };
 }
 
-function mapDelivery(row: Record<string, unknown>): Delivery {
+function mapDelivery(row: Row): Delivery {
   return {
     id: String(row.id),
     customerId: String(row.customer_id),
@@ -165,19 +114,17 @@ function mapDelivery(row: Record<string, unknown>): Delivery {
   };
 }
 
-export function getCustomerById(id: string) {
-  const row = getDb().prepare('SELECT * FROM customers WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+export async function getCustomerById(id: string) {
+  const row = await first('SELECT * FROM customers WHERE id = ?', id);
   return row ? mapCustomer(row) : null;
 }
 
-export function getCustomerByEmail(email: string) {
-  const row = getDb()
-    .prepare('SELECT * FROM customers WHERE email = ?')
-    .get(email.trim().toLowerCase()) as Record<string, unknown> | undefined;
+export async function getCustomerByEmail(email: string) {
+  const row = await first('SELECT * FROM customers WHERE email = ?', email.trim().toLowerCase());
   return row ? mapCustomer(row) : null;
 }
 
-export function createCustomer(input: {
+export async function createCustomer(input: {
   name: string;
   phone: string;
   email: string;
@@ -188,20 +135,28 @@ export function createCustomer(input: {
 }) {
   const id = nextId('c');
   const now = nowIso();
-  getDb()
-    .prepare(
-      `INSERT INTO customers (id, created_at, updated_at, name, phone, email, password_hash, address, postcode, notes, admin_notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')`,
-    )
-    .run(id, now, now, input.name, input.phone, input.email.trim().toLowerCase(), input.passwordHash, input.address, input.postcode, input.notes);
-  return getCustomerById(id)!;
+  await run(
+    `INSERT INTO customers (id, created_at, updated_at, name, phone, email, password_hash, address, postcode, notes, admin_notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')`,
+    id,
+    now,
+    now,
+    input.name,
+    input.phone,
+    input.email.trim().toLowerCase(),
+    input.passwordHash,
+    input.address,
+    input.postcode,
+    input.notes,
+  );
+  return (await getCustomerById(id))!;
 }
 
-export function updateCustomer(
+export async function updateCustomer(
   id: string,
   input: Partial<Pick<Customer, 'name' | 'phone' | 'email' | 'address' | 'postcode' | 'notes' | 'adminNotes' | 'passwordHash'>>,
 ) {
-  const current = getCustomerById(id);
+  const current = await getCustomerById(id);
   if (!current) return null;
   const next = {
     name: input.name ?? current.name,
@@ -213,25 +168,32 @@ export function updateCustomer(
     adminNotes: input.adminNotes ?? current.adminNotes,
     passwordHash: input.passwordHash ?? current.passwordHash,
   };
-  getDb()
-    .prepare(
-      `UPDATE customers SET updated_at = ?, name = ?, phone = ?, email = ?, password_hash = ?, address = ?, postcode = ?, notes = ?, admin_notes = ? WHERE id = ?`,
-    )
-    .run(nowIso(), next.name, next.phone, next.email, next.passwordHash, next.address, next.postcode, next.notes, next.adminNotes, id);
+  await run(
+    `UPDATE customers SET updated_at = ?, name = ?, phone = ?, email = ?, password_hash = ?, address = ?, postcode = ?, notes = ?, admin_notes = ? WHERE id = ?`,
+    nowIso(),
+    next.name,
+    next.phone,
+    next.email,
+    next.passwordHash,
+    next.address,
+    next.postcode,
+    next.notes,
+    next.adminNotes,
+    id,
+  );
   return getCustomerById(id);
 }
 
-export function searchCustomers(query = '') {
+export async function searchCustomers(query = '') {
   const q = query.trim();
   const sql = q
     ? `SELECT * FROM customers WHERE name LIKE ? OR email LIKE ? OR phone LIKE ? OR postcode LIKE ? OR address LIKE ? ORDER BY name COLLATE NOCASE`
     : `SELECT * FROM customers ORDER BY name COLLATE NOCASE`;
   const params = q ? Array(5).fill(`%${q}%`) : [];
-  const rows = getDb().prepare(sql).all(...params) as Record<string, unknown>[];
-  return rows.map(mapCustomer);
+  return (await all(sql, ...params)).map(mapCustomer);
 }
 
-export function createSubscription(input: {
+export async function createSubscription(input: {
   customerId: string;
   loaves: number;
   cookies: boolean;
@@ -243,44 +205,39 @@ export function createSubscription(input: {
 }) {
   const id = nextId('s');
   const now = nowIso();
-  getDb()
-    .prepare(
-      `INSERT INTO subscriptions (id, customer_id, created_at, updated_at, status, loaves, cookies, rolls, milk, dimples, start_date, delivery_weekdays, cancelled_at)
-       VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, '')`,
-    )
-    .run(
-      id,
-      input.customerId,
-      now,
-      now,
-      input.loaves,
-      input.cookies ? 1 : 0,
-      input.rolls ? 1 : 0,
-      input.milk ? 1 : 0,
-      input.dimples ? 1 : 0,
-      input.startDate,
-      stringifyWeekdays(input.deliveryWeekdays),
-    );
-  return getSubscriptionById(id)!;
+  await run(
+    `INSERT INTO subscriptions (id, customer_id, created_at, updated_at, status, loaves, cookies, rolls, milk, dimples, start_date, delivery_weekdays, cancelled_at)
+     VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, '')`,
+    id,
+    input.customerId,
+    now,
+    now,
+    input.loaves,
+    input.cookies ? 1 : 0,
+    input.rolls ? 1 : 0,
+    input.milk ? 1 : 0,
+    input.dimples ? 1 : 0,
+    input.startDate,
+    stringifyWeekdays(input.deliveryWeekdays),
+  );
+  return (await getSubscriptionById(id))!;
 }
 
-export function getSubscriptionById(id: string) {
-  const row = getDb().prepare('SELECT * FROM subscriptions WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+export async function getSubscriptionById(id: string) {
+  const row = await first('SELECT * FROM subscriptions WHERE id = ?', id);
   return row ? mapSubscription(row) : null;
 }
 
-export function getSubscriptionByCustomerId(customerId: string) {
-  const row = getDb()
-    .prepare('SELECT * FROM subscriptions WHERE customer_id = ? ORDER BY created_at DESC LIMIT 1')
-    .get(customerId) as Record<string, unknown> | undefined;
+export async function getSubscriptionByCustomerId(customerId: string) {
+  const row = await first('SELECT * FROM subscriptions WHERE customer_id = ? ORDER BY created_at DESC LIMIT 1', customerId);
   return row ? mapSubscription(row) : null;
 }
 
-export function updateSubscription(
+export async function updateSubscription(
   id: string,
   input: Partial<Pick<Subscription, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'dimples' | 'startDate' | 'deliveryWeekdays' | 'cancelledAt'>>,
 ) {
-  const current = getSubscriptionById(id);
+  const current = await getSubscriptionById(id);
   if (!current) return null;
   const next = {
     status: input.status ?? current.status,
@@ -293,46 +250,37 @@ export function updateSubscription(
     deliveryWeekdays: input.deliveryWeekdays ?? current.deliveryWeekdays,
     cancelledAt: input.cancelledAt ?? current.cancelledAt,
   };
-  getDb()
-    .prepare(
-      `UPDATE subscriptions SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, start_date = ?, delivery_weekdays = ?, cancelled_at = ? WHERE id = ?`,
-    )
-    .run(
-      nowIso(),
-      next.status,
-      next.loaves,
-      next.cookies ? 1 : 0,
-      next.rolls ? 1 : 0,
-      next.milk ? 1 : 0,
-      next.dimples ? 1 : 0,
-      next.startDate,
-      stringifyWeekdays(next.deliveryWeekdays),
-      next.cancelledAt,
-      id,
-    );
+  await run(
+    `UPDATE subscriptions SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, start_date = ?, delivery_weekdays = ?, cancelled_at = ? WHERE id = ?`,
+    nowIso(),
+    next.status,
+    next.loaves,
+    next.cookies ? 1 : 0,
+    next.rolls ? 1 : 0,
+    next.milk ? 1 : 0,
+    next.dimples ? 1 : 0,
+    next.startDate,
+    stringifyWeekdays(next.deliveryWeekdays),
+    next.cancelledAt,
+    id,
+  );
   return getSubscriptionById(id);
 }
 
-export function listSubscriptionsByStatus(status: SubscriptionStatus) {
-  const rows = getDb().prepare('SELECT * FROM subscriptions WHERE status = ? ORDER BY created_at').all(status) as Record<string, unknown>[];
-  return rows.map(mapSubscription);
+export async function listSubscriptionsByStatus(status: SubscriptionStatus) {
+  return (await all('SELECT * FROM subscriptions WHERE status = ? ORDER BY created_at', status)).map(mapSubscription);
 }
 
-export function listActiveSubscriptions() {
-  const rows = getDb()
-    .prepare(`SELECT * FROM subscriptions WHERE status = 'active' ORDER BY created_at`)
-    .all() as Record<string, unknown>[];
-  return rows.map(mapSubscription);
+export async function listActiveSubscriptions() {
+  return (await all(`SELECT * FROM subscriptions WHERE status = 'active' ORDER BY created_at`)).map(mapSubscription);
 }
 
-export function getDeliveryByCustomerAndDate(customerId: string, date: string) {
-  const row = getDb()
-    .prepare('SELECT * FROM deliveries WHERE customer_id = ? AND date = ?')
-    .get(customerId, date) as Record<string, unknown> | undefined;
+export async function getDeliveryByCustomerAndDate(customerId: string, date: string) {
+  const row = await first('SELECT * FROM deliveries WHERE customer_id = ? AND date = ?', customerId, date);
   return row ? mapDelivery(row) : null;
 }
 
-export function createDelivery(input: {
+export async function createDelivery(input: {
   customerId: string;
   subscriptionId: string;
   date: string;
@@ -344,40 +292,41 @@ export function createDelivery(input: {
   dimples: boolean;
   notes?: string;
 }) {
-  const existing = getDeliveryByCustomerAndDate(input.customerId, input.date);
+  const existing = await getDeliveryByCustomerAndDate(input.customerId, input.date);
   if (existing) return existing;
   const id = nextId('d');
   const now = nowIso();
-  getDb()
-    .prepare(
-      `INSERT INTO deliveries (id, customer_id, subscription_id, created_at, updated_at, date, status, loaves, cookies, rolls, milk, dimples, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      id,
-      input.customerId,
-      input.subscriptionId,
-      now,
-      now,
-      input.date,
-      input.status ?? 'scheduled',
-      input.loaves,
-      input.cookies ? 1 : 0,
-      input.rolls ? 1 : 0,
-      input.milk ? 1 : 0,
-      input.dimples ? 1 : 0,
-      input.notes ?? '',
-    );
-  return getDeliveryById(id)!;
+  await run(
+    `INSERT INTO deliveries (id, customer_id, subscription_id, created_at, updated_at, date, status, loaves, cookies, rolls, milk, dimples, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (customer_id, date) DO NOTHING`,
+    id,
+    input.customerId,
+    input.subscriptionId,
+    now,
+    now,
+    input.date,
+    input.status ?? 'scheduled',
+    input.loaves,
+    input.cookies ? 1 : 0,
+    input.rolls ? 1 : 0,
+    input.milk ? 1 : 0,
+    input.dimples ? 1 : 0,
+    input.notes ?? '',
+  );
+  return (await getDeliveryByCustomerAndDate(input.customerId, input.date))!;
 }
 
-export function getDeliveryById(id: string) {
-  const row = getDb().prepare('SELECT * FROM deliveries WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+export async function getDeliveryById(id: string) {
+  const row = await first('SELECT * FROM deliveries WHERE id = ?', id);
   return row ? mapDelivery(row) : null;
 }
 
-export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'dimples' | 'notes'>>) {
-  const current = getDeliveryById(id);
+export async function updateDelivery(
+  id: string,
+  input: Partial<Pick<Delivery, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'dimples' | 'notes'>>,
+) {
+  const current = await getDeliveryById(id);
   if (!current) return null;
   const next = {
     status: input.status ?? current.status,
@@ -388,22 +337,30 @@ export function updateDelivery(id: string, input: Partial<Pick<Delivery, 'status
     dimples: input.dimples ?? current.dimples,
     notes: input.notes ?? current.notes,
   };
-  getDb()
-    .prepare(`UPDATE deliveries SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, notes = ? WHERE id = ?`)
-    .run(nowIso(), next.status, next.loaves, next.cookies ? 1 : 0, next.rolls ? 1 : 0, next.milk ? 1 : 0, next.dimples ? 1 : 0, next.notes, id);
+  await run(
+    `UPDATE deliveries SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, notes = ? WHERE id = ?`,
+    nowIso(),
+    next.status,
+    next.loaves,
+    next.cookies ? 1 : 0,
+    next.rolls ? 1 : 0,
+    next.milk ? 1 : 0,
+    next.dimples ? 1 : 0,
+    next.notes,
+    id,
+  );
   return getDeliveryById(id);
 }
 
-export function listDeliveriesForDate(date: string): DeliveryRow[] {
-  const rows = getDb()
-    .prepare(
-      `SELECT d.*, c.name, c.phone, c.email, c.address, c.postcode
-       FROM deliveries d
-       JOIN customers c ON c.id = d.customer_id
-       WHERE d.date = ?
-       ORDER BY c.name COLLATE NOCASE`,
-    )
-    .all(date) as Record<string, unknown>[];
+export async function listDeliveriesForDate(date: string): Promise<DeliveryRow[]> {
+  const rows = await all(
+    `SELECT d.*, c.name, c.phone, c.email, c.address, c.postcode
+     FROM deliveries d
+     JOIN customers c ON c.id = d.customer_id
+     WHERE d.date = ?
+     ORDER BY c.name COLLATE NOCASE`,
+    date,
+  );
   return rows.map((row) => ({
     ...mapDelivery(row),
     name: String(row.name),
@@ -414,17 +371,37 @@ export function listDeliveriesForDate(date: string): DeliveryRow[] {
   }));
 }
 
-export function listDeliveriesForCustomer(customerId: string, limit = 20) {
-  const rows = getDb()
-    .prepare(`SELECT * FROM deliveries WHERE customer_id = ? ORDER BY date DESC LIMIT ?`)
-    .all(customerId, limit) as Record<string, unknown>[];
-  return rows.map(mapDelivery);
+export async function listDeliveriesForCustomer(customerId: string, limit = 20) {
+  return (await all('SELECT * FROM deliveries WHERE customer_id = ? ORDER BY date DESC LIMIT ?', customerId, limit)).map(mapDelivery);
 }
 
-export function skipFutureScheduled(subscriptionId: string, fromDate: string) {
-  getDb()
-    .prepare(
-      `UPDATE deliveries SET status = 'skipped', updated_at = ? WHERE subscription_id = ? AND date >= ? AND status = 'scheduled'`,
-    )
-    .run(nowIso(), subscriptionId, fromDate);
+export async function skipFutureScheduled(subscriptionId: string, fromDate: string) {
+  await run(
+    `UPDATE deliveries SET status = 'skipped', updated_at = ? WHERE subscription_id = ? AND date >= ? AND status = 'scheduled'`,
+    nowIso(),
+    subscriptionId,
+    fromDate,
+  );
+}
+
+export async function createMessage(input: { name: string; email: string; message: string }) {
+  await run(
+    'INSERT INTO messages (id, created_at, name, email, message) VALUES (?, ?, ?, ?, ?)',
+    nextId('m'),
+    nowIso(),
+    input.name,
+    input.email.trim().toLowerCase(),
+    input.message,
+  );
+}
+
+export async function listMessages(limit = 100): Promise<Message[]> {
+  const rows = await all('SELECT * FROM messages ORDER BY created_at DESC LIMIT ?', limit);
+  return rows.map((row) => ({
+    id: String(row.id),
+    createdAt: String(row.created_at),
+    name: String(row.name),
+    email: String(row.email),
+    message: String(row.message),
+  }));
 }

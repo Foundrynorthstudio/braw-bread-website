@@ -8,16 +8,24 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "astro build && wrangler dev",
+    "deploy": "astro build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply braw-bread --local",
+    "db:migrate:remote": "wrangler d1 migrations apply braw-bread --remote",
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/netlify": "^8.2.5",
+    "@astrojs/cloudflare": "^14.4.10",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.3.1",
     "tailwindcss": "^4.3.3"
   },
   "allowScripts": {
-    "esbuild": true
+    "esbuild": true,
+    "workerd@1.20261201.1": true,
+    "workerd@1.20261207.1": true
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
   }
 }

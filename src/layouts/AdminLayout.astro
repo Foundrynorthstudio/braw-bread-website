@@ -12,6 +12,7 @@ const { title, notice = '', error = '' } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const onRound = path === '/admin';
 const onCustomers = path.startsWith('/admin/customers');
+const onMessages = path.startsWith('/admin/messages');
 ---
 
 <!doctype html>
@@ -39,6 +40,7 @@ const onCustomers = path.startsWith('/admin/customers');
         <nav class="flex items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">
           <a href="/admin" class:list={['px-3 py-2', onRound ? 'bg-ink text-cream' : 'hover:bg-cream-deep']}>This week</a>
           <a href="/admin/customers" class:list={['px-3 py-2', onCustomers ? 'bg-ink text-cream' : 'hover:bg-cream-deep']}>Customers</a>
+          <a href="/admin/messages" class:list={['px-3 py-2', onMessages ? 'bg-ink text-cream' : 'hover:bg-cream-deep']}>Messages</a>
         </nav>
         <div class="flex items-center gap-2">
           <a href="/" class="hidden px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] sm:inline">Website</a>

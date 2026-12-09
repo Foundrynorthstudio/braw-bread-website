@@ -26,5 +26,8 @@ pnpm-debug.log*
 data/*.db
 data/*.db-*
 
+# Local Cloudflare state
+.wrangler
+
 # Local Netlify folder
 .netlify

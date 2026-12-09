@@ -47,7 +47,7 @@ if (Astro.request.method === 'POST') {
   else {
     try {
       const weekdays = normalizeWeekdays(loaves, [values.weekday, values.weekday2]);
-      const { customer } = signupCustomer({
+      const { customer } = await signupCustomer({
         name: values.name,
         phone: values.phone,
         email: values.email,

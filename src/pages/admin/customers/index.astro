@@ -6,10 +6,12 @@ import { searchCustomers, getSubscriptionByCustomerId } from '../../../lib/db';
 import { itemsLabel } from '../../../lib/subscriptions';
 
 const q = Astro.url.searchParams.get('q') ?? '';
-const customers = searchCustomers(q).map((customer) => ({
-  ...customer,
-  subscription: getSubscriptionByCustomerId(customer.id),
-}));
+const customers = await Promise.all(
+  (await searchCustomers(q)).map(async (customer) => ({
+    ...customer,
+    subscription: await getSubscriptionByCustomerId(customer.id),
+  })),
+);
 ---
 
 <AdminLayout title="Customers | Braw Bread bakehouse">

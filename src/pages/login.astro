@@ -16,8 +16,8 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   const password = String(form.get('password') ?? '');
-  const customer = getCustomerByEmail(email);
-  if (!customer || !verifyPassword(password, customer.passwordHash)) {
+  const customer = await getCustomerByEmail(email);
+  if (!customer || !(await verifyPassword(password, customer.passwordHash))) {
     error = 'Those details were not recognised.';
   } else {
     createCustomerSession(Astro.cookies, customer.id);
@@ -33,7 +33,7 @@ if (Astro.request.method === 'POST') {
       <Logo variant="mark" class="h-16 w-16" />
       <p class="wordmark-sub mt-8 text-[0.7rem] text-ink-muted">Account</p>
       <h1 class="mt-4 text-3xl font-extrabold uppercase tracking-[0.08em]">Log in</h1>
-      <p class="mt-4 text-sm text-ink-muted">Manage your weekly loaf, add-ons and delivery details. Local dummy login: username 1, password 1234.</p>
+      <p class="mt-4 text-sm text-ink-muted">Manage your weekly loaf, add-ons and delivery details.{import.meta.env.DEV && ' Local dummy login: username 1, password 1234.'}</p>
       {error && <p class="mt-6 border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
       <form method="post" class="mt-8 space-y-6">
         <label class="block">

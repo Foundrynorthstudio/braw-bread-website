@@ -39,7 +39,7 @@ if (Astro.request.method === 'POST') {
     <div class="w-full max-w-md border border-ink bg-cream p-8">
       <Logo variant="mark" class="mx-auto h-16 w-16" />
       <h1 class="mt-6 text-center text-2xl font-extrabold uppercase tracking-[0.08em]">Bakehouse</h1>
-      <p class="mt-2 text-center text-sm text-ink-muted">For Catherine. Manage orders and the weekly round. Local dummy login: username 1, password 1234.</p>
+      <p class="mt-2 text-center text-sm text-ink-muted">For Catherine. Manage orders and the weekly round.{import.meta.env.DEV && ' Local dummy login: username 1, password 1234.'}</p>
       {error && <p class="mt-6 border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
       <form method="post" class="mt-8 space-y-5">
         <label class="block">

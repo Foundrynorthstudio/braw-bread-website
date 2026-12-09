@@ -1,16 +1,20 @@
+import { env as cfEnv } from 'cloudflare:workers';
+
 export function env(name: string, fallback = '') {
-  const fromProcess = process.env[name];
+  const fromWorker = (cfEnv as unknown as Record<string, unknown>)[name];
   const fromMeta = (import.meta.env as Record<string, string | undefined>)[name];
-  return (fromProcess || fromMeta || fallback).trim();
+  return String((typeof fromWorker === 'string' && fromWorker) || fromMeta || fallback).trim();
 }
+
+const dev = import.meta.env.DEV;
 
 export function adminCredentials() {
   return {
-    username: env('ADMIN_USERNAME', '1'),
-    password: env('ADMIN_PASSWORD', '1234'),
+    username: env('ADMIN_USERNAME', dev ? '1' : ''),
+    password: env('ADMIN_PASSWORD', dev ? '1234' : ''),
   };
 }
 
 export function sessionSecret() {
-  return env('SESSION_SECRET', env('ADMIN_PASSWORD', 'braw-dev-session-secret'));
+  return env('SESSION_SECRET', env('ADMIN_PASSWORD', dev ? 'braw-dev-session-secret' : ''));
 }

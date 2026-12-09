@@ -44,12 +44,12 @@ if (Astro.request.method === 'POST') {
       if (!email.includes('@')) throw new Error('Please enter a valid email address.');
       if (address.length < 5) throw new Error('Please enter a delivery address.');
       if (postcode.length < 3) throw new Error('Please enter a postcode.');
-      saveCustomerProfile(customerId, { name, phone, email, address, postcode, notes });
+      await saveCustomerProfile(customerId, { name, phone, email, address, postcode, notes });
       notice = 'Your details have been saved.';
     } else if (action === 'plan') {
       const loaves = Number(form.get('loaves')) === 2 ? 2 : 1;
       const weekdays = normalizeWeekdays(loaves, [form.get('weekday'), form.get('weekday2')]);
-      updatePlan(customerId, {
+      await updatePlan(customerId, {
         loaves,
         cookies: Boolean(form.get('cookies')),
         rolls: Boolean(form.get('rolls')),
@@ -59,28 +59,28 @@ if (Astro.request.method === 'POST') {
       });
       notice = 'Your weekly order has been updated.';
     } else if (action === 'skip') {
-      skipNextDelivery(customerId);
+      await skipNextDelivery(customerId);
       notice = 'Next week is skipped.';
     } else if (action === 'pause') {
-      pauseSubscription(customerId);
+      await pauseSubscription(customerId);
       notice = 'Your subscription is paused.';
     } else if (action === 'resume') {
-      resumeSubscription(customerId);
+      await resumeSubscription(customerId);
       notice = 'Your subscription is active again.';
     } else if (action === 'cancel') {
-      cancelSubscription(customerId);
+      await cancelSubscription(customerId);
       notice = 'Your subscription is cancelled.';
     } else if (action === 'password') {
       const current = String(form.get('current') ?? '');
       const password = String(form.get('password') ?? '');
       const confirm = String(form.get('confirm') ?? '');
-      const dash = customerDashboard(customerId);
-      if (!dash || !verifyPassword(current, dash.customer.passwordHash)) {
+      const dash = await customerDashboard(customerId);
+      if (!dash || !(await verifyPassword(current, dash.customer.passwordHash))) {
         throw new Error('Current password is not correct.');
       }
       if (password.length < 8) throw new Error('New password needs at least 8 characters.');
       if (password !== confirm) throw new Error('New passwords do not match.');
-      updateCustomer(customerId, { passwordHash: hashPassword(password) });
+      await updateCustomer(customerId, { passwordHash: await hashPassword(password) });
       notice = 'Password updated.';
     }
   } catch (err) {
@@ -88,7 +88,7 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const dash = customerDashboard(customerId);
+const dash = await customerDashboard(customerId);
 if (!dash) return Astro.redirect('/login');
 const { customer, subscription, deliveries, nextDelivery, nextDate } = dash;
 const status = subscription?.status ?? 'none';

@@ -53,7 +53,7 @@ export function digitsOnly(value: string) {
   return value.replace(/\D/g, '');
 }
 
-export function signupCustomer(input: {
+export async function signupCustomer(input: {
   name: string;
   phone: string;
   email: string;
@@ -68,20 +68,20 @@ export function signupCustomer(input: {
   dimples: boolean;
   weekdays: number[];
 }) {
-  if (getCustomerByEmail(input.email)) {
+  if (await getCustomerByEmail(input.email)) {
     throw new Error('An account with that email already exists. Log in to manage it.');
   }
-  const customer = createCustomer({
+  const customer = await createCustomer({
     name: input.name,
     phone: input.phone,
     email: input.email,
-    passwordHash: hashPassword(input.password),
+    passwordHash: await hashPassword(input.password),
     address: input.address,
     postcode: input.postcode,
     notes: input.notes,
   });
   const startDate = nextDateForWeekdays(input.weekdays);
-  const subscription = createSubscription({
+  const subscription = await createSubscription({
     customerId: customer.id,
     loaves: input.loaves,
     cookies: input.cookies,
@@ -94,14 +94,14 @@ export function signupCustomer(input: {
   return { customer, subscription };
 }
 
-export function ensureDeliveriesForDate(date: string) {
+export async function ensureDeliveriesForDate(date: string) {
   const weekday = weekdayNumber(date);
-  for (const subscription of listActiveSubscriptions()) {
+  for (const subscription of await listActiveSubscriptions()) {
     if (subscription.startDate > date) continue;
     const loaves = loavesOnWeekday(subscription.deliveryWeekdays, weekday);
     if (loaves <= 0) continue;
     const extras = primaryWeekday(subscription.deliveryWeekdays) === weekday;
-    createDelivery({
+    await createDelivery({
       customerId: subscription.customerId,
       subscriptionId: subscription.id,
       date,
@@ -114,8 +114,8 @@ export function ensureDeliveriesForDate(date: string) {
   }
 }
 
-export function skipNextDelivery(customerId: string) {
-  const subscription = getSubscriptionByCustomerId(customerId);
+export async function skipNextDelivery(customerId: string) {
+  const subscription = await getSubscriptionByCustomerId(customerId);
   if (!subscription || subscription.status !== 'active') {
     throw new Error('There is no active drop to skip.');
   }
@@ -126,16 +126,16 @@ export function skipNextDelivery(customerId: string) {
   for (const weekday of uniqueDays) {
     const date = nextOnOrAfterWeekday(weekday, start);
     if (date > end) continue;
-    const existing = getDeliveryByCustomerAndDate(customerId, date);
+    const existing = await getDeliveryByCustomerAndDate(customerId, date);
     if (existing) {
       if (existing.status === 'delivered' || existing.status === 'out' || existing.status === 'packed') {
         throw new Error('This week is already on the round and cannot be skipped from here.');
       }
-      updateDelivery(existing.id, { status: 'skipped' });
+      await updateDelivery(existing.id, { status: 'skipped' });
     } else {
       const loaves = loavesOnWeekday(subscription.deliveryWeekdays, weekday);
       const extras = primaryWeekday(subscription.deliveryWeekdays) === weekday;
-      createDelivery({
+      await createDelivery({
         customerId,
         subscriptionId: subscription.id,
         date,
@@ -154,17 +154,17 @@ export function skipNextDelivery(customerId: string) {
   }
 }
 
-export function pauseSubscription(customerId: string) {
-  const subscription = getSubscriptionByCustomerId(customerId);
+export async function pauseSubscription(customerId: string) {
+  const subscription = await getSubscriptionByCustomerId(customerId);
   if (!subscription || subscription.status !== 'active') {
     throw new Error('Only an active drop can be paused.');
   }
-  skipFutureScheduled(subscription.id, todayIso());
+  await skipFutureScheduled(subscription.id, todayIso());
   return updateSubscription(subscription.id, { status: 'paused' });
 }
 
-export function resumeSubscription(customerId: string) {
-  const subscription = getSubscriptionByCustomerId(customerId);
+export async function resumeSubscription(customerId: string) {
+  const subscription = await getSubscriptionByCustomerId(customerId);
   if (!subscription || subscription.status !== 'paused') {
     throw new Error('This subscription is not paused.');
   }
@@ -173,43 +173,43 @@ export function resumeSubscription(customerId: string) {
   return updateSubscription(subscription.id, { status: 'active', startDate });
 }
 
-export function cancelSubscription(customerId: string) {
-  const subscription = getSubscriptionByCustomerId(customerId);
+export async function cancelSubscription(customerId: string) {
+  const subscription = await getSubscriptionByCustomerId(customerId);
   if (!subscription || subscription.status === 'cancelled') {
     throw new Error('This subscription is already cancelled.');
   }
-  skipFutureScheduled(subscription.id, todayIso());
+  await skipFutureScheduled(subscription.id, todayIso());
   return updateSubscription(subscription.id, { status: 'cancelled', cancelledAt: new Date().toISOString() });
 }
 
-export function activateSubscription(customerId: string) {
-  const subscription = getSubscriptionByCustomerId(customerId);
+export async function activateSubscription(customerId: string) {
+  const subscription = await getSubscriptionByCustomerId(customerId);
   if (!subscription) throw new Error('No subscription found.');
   const startDate =
     subscription.startDate < todayIso() ? nextDateForWeekdays(subscription.deliveryWeekdays) : subscription.startDate;
-  const next = updateSubscription(subscription.id, { status: 'active', startDate });
-  if (next) ensureDeliveriesForDate(next.startDate);
+  const next = await updateSubscription(subscription.id, { status: 'active', startDate });
+  if (next) await ensureDeliveriesForDate(next.startDate);
   return next;
 }
 
-export function updatePlan(
+export async function updatePlan(
   customerId: string,
   input: { loaves: number; cookies: boolean; rolls: boolean; milk: boolean; dimples: boolean; weekdays: number[] },
 ) {
-  const subscription = requireActiveOrPending(customerId);
+  const subscription = await requireActiveOrPending(customerId);
   const startDate = subscription.startDate < todayIso() ? subscription.startDate : nextDateForWeekdays(input.weekdays);
-  const next = updateSubscription(subscription.id, {
+  const next = await updateSubscription(subscription.id, {
     ...input,
     deliveryWeekdays: input.weekdays,
     startDate,
   });
   const upcoming = nextDateForWeekdays(input.weekdays);
-  const delivery = getDeliveryByCustomerAndDate(customerId, upcoming);
+  const delivery = await getDeliveryByCustomerAndDate(customerId, upcoming);
   if (delivery && delivery.status === 'scheduled') {
     const weekday = weekdayNumber(upcoming);
     const loaves = loavesOnWeekday(input.weekdays, weekday);
     const extras = primaryWeekday(input.weekdays) === weekday;
-    updateDelivery(delivery.id, {
+    await updateDelivery(delivery.id, {
       loaves,
       cookies: extras && input.cookies,
       rolls: extras && input.rolls,
@@ -220,33 +220,33 @@ export function updatePlan(
   return next;
 }
 
-export function customerDashboard(customerId: string) {
-  const customer = getCustomerById(customerId);
+export async function customerDashboard(customerId: string) {
+  const customer = await getCustomerById(customerId);
   if (!customer) return null;
-  const subscription = getSubscriptionByCustomerId(customerId);
-  const deliveries = listDeliveriesForCustomer(customerId, 12);
+  const subscription = await getSubscriptionByCustomerId(customerId);
+  const deliveries = await listDeliveriesForCustomer(customerId, 12);
   const nextDate = subscription ? nextDateForWeekdays(subscription.deliveryWeekdays) : todayIso();
-  const nextDelivery = getDeliveryByCustomerAndDate(customerId, nextDate);
+  const nextDelivery = await getDeliveryByCustomerAndDate(customerId, nextDate);
   return { customer, subscription, deliveries, nextDelivery, nextDate };
 }
 
-function requireActiveOrPending(customerId: string) {
-  const subscription = getSubscriptionByCustomerId(customerId);
+async function requireActiveOrPending(customerId: string) {
+  const subscription = await getSubscriptionByCustomerId(customerId);
   if (!subscription || (subscription.status !== 'active' && subscription.status !== 'pending' && subscription.status !== 'paused')) {
     throw new Error('No subscription to update.');
   }
   return subscription;
 }
 
-export function setDeliveryStatus(id: string, status: DeliveryStatus) {
+export async function setDeliveryStatus(id: string, status: DeliveryStatus) {
   return updateDelivery(id, { status });
 }
 
-export function saveCustomerProfile(
+export async function saveCustomerProfile(
   customerId: string,
   input: { name: string; phone: string; email: string; address: string; postcode: string; notes: string },
 ) {
-  const existing = getCustomerByEmail(input.email);
+  const existing = await getCustomerByEmail(input.email);
   if (existing && existing.id !== customerId) {
     throw new Error('That email is already used on another account.');
   }

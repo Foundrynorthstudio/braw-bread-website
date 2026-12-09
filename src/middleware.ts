@@ -1,6 +1,13 @@
 import { defineMiddleware } from 'astro:middleware';
 import { readAdminSession, readCustomerSession } from './lib/auth';
 
+const securityHeaders: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
 export const onRequest = defineMiddleware(async ({ url, cookies, redirect }, next) => {
   const path = url.pathname.replace(/\/$/, '') || '/';
 
@@ -17,5 +24,9 @@ export const onRequest = defineMiddleware(async ({ url, cookies, redirect }, nex
     }
   }
 
-  return next();
+  const response = await next();
+  for (const [name, value] of Object.entries(securityHeaders)) {
+    if (!response.headers.has(name)) response.headers.set(name, value);
+  }
+  return response;
 });

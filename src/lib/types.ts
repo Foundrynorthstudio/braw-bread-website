@@ -47,6 +47,14 @@ export type Delivery = {
   notes: string;
 };
 
+export type Message = {
+  id: string;
+  createdAt: string;
+  name: string;
+  email: string;
+  message: string;
+};
+
 export type DeliveryRow = Delivery & {
   name: string;
   phone: string;

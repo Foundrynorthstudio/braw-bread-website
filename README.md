@@ -6,10 +6,11 @@ Astro site for Braw Bread - weekly sourdough deliveries, plus cookies and cinnam
 
 ```bash
 npm install
+npm run db:migrate:local
 npm run dev
 ```
 
-Copy `.env.example` to `.env` if you want to override local passwords. Dummy logins for development:
+Dummy logins for development (seeded automatically in dev, never in production):
 
 - Customer: [http://127.0.0.1:4325/login](http://127.0.0.1:4325/login) - username `1`, password `1234`
 - Bakehouse admin: [http://127.0.0.1:4325/admin/login](http://127.0.0.1:4325/admin/login) - username `1`, password `1234`
@@ -22,8 +23,18 @@ The official lockups live in `public/brand/` and are wired through `src/componen
 
 ## Accounts
 
-Customer subscriptions and the weekly round are stored in SQLite (`data/braw-bread.db` locally). Passwords are hashed. Change `ADMIN_PASSWORD` and `SESSION_SECRET` before going live.
+Customers, subscriptions, the weekly round and contact-form messages are stored in Cloudflare D1 (`braw-bread`). Schema changes go in `migrations/` as a new numbered file, then run `npm run db:migrate:local` and `npm run db:migrate:remote`.
+
+## Deploy
+
+Hosted on Cloudflare Workers (`braw-bread`) with custom domains `brawbread.co.uk` and `www.brawbread.co.uk`.
+
+```bash
+npm run deploy
+```
+
+Production secrets are set with `npx wrangler secret put <NAME>`: `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `SESSION_SECRET`.
 
 ## Stack
 
-Astro 7, Tailwind CSS 4, Netlify adapter, SQLite.
+Astro 7, Tailwind CSS 4, Cloudflare Workers + D1.

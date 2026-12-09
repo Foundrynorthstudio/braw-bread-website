@@ -16,7 +16,7 @@ import {
 import { getSubscriptionByCustomerId } from '../../../lib/db';
 
 const id = Astro.params.id ?? '';
-const customer = getCustomerById(id);
+const customer = await getCustomerById(id);
 if (!customer) return Astro.redirect('/admin/customers');
 
 let notice = Astro.url.searchParams.get('notice') || '';
@@ -37,12 +37,12 @@ if (Astro.request.method === 'POST') {
       if (name.length < 2) throw new Error('Name is required.');
       if (digitsOnly(phone).length < 10) throw new Error('Phone number looks short.');
       if (!email.includes('@')) throw new Error('Email looks wrong.');
-      updateCustomer(id, { name, phone, email, address, postcode, notes, adminNotes });
+      await updateCustomer(id, { name, phone, email, address, postcode, notes, adminNotes });
       notice = 'Customer saved.';
-    } else if (action === 'activate') activateSubscription(id);
-    else if (action === 'pause') pauseSubscription(id);
-    else if (action === 'resume') resumeSubscription(id);
-    else if (action === 'cancel') cancelSubscription(id);
+    } else if (action === 'activate') await activateSubscription(id);
+    else if (action === 'pause') await pauseSubscription(id);
+    else if (action === 'resume') await resumeSubscription(id);
+    else if (action === 'cancel') await cancelSubscription(id);
     if (action !== 'profile' && !notice) notice = 'Subscription updated.';
   } catch (err) {
     error = err instanceof Error ? err.message : 'Could not save that.';
@@ -52,9 +52,9 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const fresh = getCustomerById(id)!;
-const subscription = getSubscriptionByCustomerId(id);
-const deliveries = listDeliveriesForCustomer(id, 24);
+const fresh = (await getCustomerById(id))!;
+const subscription = await getSubscriptionByCustomerId(id);
+const deliveries = await listDeliveriesForCustomer(id, 24);
 ---
 
 <AdminLayout title={`${fresh.name} | Braw Bread bakehouse`} notice={notice} error={error}>
