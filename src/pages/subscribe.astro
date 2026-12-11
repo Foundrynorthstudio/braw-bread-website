@@ -3,41 +3,60 @@ export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import Logo from '../components/Logo.astro';
 import SubscribeForm from '../components/SubscribeForm.astro';
 import { createCustomerSession, readCustomerSession } from '../lib/auth';
-import { normalizeWeekdays } from '../lib/dates';
-import { digitsOnly, signupCustomer } from '../lib/subscriptions';
+import { isBookableDate, normalizeWeekdays, tomorrowIso } from '../lib/dates';
+import { digitsOnly, parseOrderItems, signupCustomer, totalItemCount } from '../lib/subscriptions';
 
 if (readCustomerSession(Astro.cookies)) {
   return Astro.redirect('/account');
 }
 
+const preselect = Astro.url.searchParams.get('item') ?? '';
 let error = '';
-let values: Record<string, string> = {};
+let values: Record<string, string> = {
+  mode: 'recurring',
+  loaves: preselect && preselect !== 'loaf' ? '0' : '1',
+  pizzaPacks: preselect === 'pizzaBases' ? '1' : '0',
+  milkQty: preselect === 'milk' ? '1' : '0',
+  rollsQty: preselect === 'rolls' ? '1' : '0',
+  dimplesQty: preselect === 'dimples' ? '1' : '0',
+  cookiesQty: preselect === 'cookies' ? '1' : '0',
+  oneOffDate: tomorrowIso(),
+};
+let selectedWeekdays = [5];
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
+  const mode = String(form.get('mode') ?? 'recurring') === 'one_off' ? 'one_off' : 'recurring';
+  const items = parseOrderItems(form);
+  const rawWeekdays = form.getAll('weekdays');
+  selectedWeekdays = rawWeekdays.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
+
   values = {
+    mode,
     name: String(form.get('name') ?? '').trim(),
     phone: String(form.get('phone') ?? '').trim(),
     email: String(form.get('email') ?? '').trim(),
     address: String(form.get('address') ?? '').trim(),
     postcode: String(form.get('postcode') ?? '').trim().toUpperCase(),
     notes: String(form.get('notes') ?? '').trim(),
-    weekday: String(form.get('weekday') ?? ''),
-    weekday2: String(form.get('weekday2') ?? ''),
-    loaves: String(form.get('loaves') ?? '1'),
-    cookies: form.get('cookies') ? 'yes' : '',
-    rolls: form.get('rolls') ? 'yes' : '',
-    milk: form.get('milk') ? 'yes' : '',
-    dimples: form.get('dimples') ? 'yes' : '',
+    oneOffDate: String(form.get('oneOffDate') ?? '').trim(),
+    loaves: String(items.loaves),
+    pizzaPacks: String(items.pizzaPacks),
+    milkQty: String(items.milkQty),
+    rollsQty: String(items.rollsQty),
+    dimplesQty: String(items.dimplesQty),
+    cookiesQty: String(items.cookiesQty),
   };
+
   const password = String(form.get('password') ?? '');
   const confirm = String(form.get('confirm') ?? '');
-  const loaves = Number(values.loaves) === 2 ? 2 : 1;
 
-  if (values.name.length < 2) error = 'Please enter your name.';
+  if (totalItemCount(items) <= 0) error = 'Please choose at least one bake or pack of fresh sourdough pizza bases.';
+  else if (mode === 'one_off' && !isBookableDate(values.oneOffDate)) error = 'Please choose a delivery date from tomorrow onwards.';
+  else if (mode === 'recurring' && selectedWeekdays.length === 0) error = 'Please choose at least one delivery day (Mon–Sun).';
+  else if (values.name.length < 2) error = 'Please enter your name.';
   else if (digitsOnly(values.phone).length < 10) error = 'Please enter a valid phone number.';
   else if (!values.email.includes('@')) error = 'Please enter a valid email address.';
   else if (values.address.length < 5) error = 'Please enter a delivery address.';
@@ -46,7 +65,7 @@ if (Astro.request.method === 'POST') {
   else if (password !== confirm) error = 'Passwords do not match.';
   else {
     try {
-      const weekdays = normalizeWeekdays(loaves, [values.weekday, values.weekday2]);
+      const weekdays = mode === 'recurring' ? normalizeWeekdays(rawWeekdays) : [];
       const { customer } = await signupCustomer({
         name: values.name,
         phone: values.phone,
@@ -55,12 +74,10 @@ if (Astro.request.method === 'POST') {
         address: values.address,
         postcode: values.postcode,
         notes: values.notes,
-        loaves,
-        cookies: Boolean(values.cookies),
-        rolls: Boolean(values.rolls),
-        milk: Boolean(values.milk),
-        dimples: Boolean(values.dimples),
+        mode,
+        items,
         weekdays,
+        oneOffDate: mode === 'one_off' ? values.oneOffDate : undefined,
       });
       createCustomerSession(Astro.cookies, customer.id);
       return Astro.redirect('/account?notice=welcome');
@@ -72,33 +89,30 @@ if (Astro.request.method === 'POST') {
 ---
 
 <Layout
-  title="Start a Weekly Sourdough Subscription | Braw Bread"
-  description="Subscribe to weekly sourdough from Catherine's home bakehouse in Scotland. Choose one loaf or two, pick your delivery days, and add milk loaf, Simple Dimples, cookies or cinnamon rolls."
-  crumbs={[{ name: 'Subscribe', path: '/subscribe' }]}
+  title="Order & Subscribe — Sourdough & Fresh Pizza Bases | Braw Bread"
+  description="Start a weekly sourdough or pizza base subscription on any day Mon–Sun, or book a one-off delivery date. Unlimited customers, reusable clear round tubs."
+  crumbs={[{ name: 'Order & Subscribe', path: '/subscribe' }]}
 >
-  <Breadcrumbs items={[{ name: 'Subscribe' }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-      <div>
-        <Logo variant="mark" class="h-20 w-20" />
-        <p class="wordmark-sub mt-8 text-[0.7rem] text-ink-muted">A small home bakehouse</p>
-        <h1 class="mt-4 text-4xl font-extrabold uppercase tracking-[0.08em]">A loaf on the day you choose.</h1>
-        <p class="mt-6 max-w-md text-base leading-relaxed text-ink-muted">
-          Catherine bakes from a home kitchen, not a shop. Pick a morning. Take one loaf or two. If you want two, choose which days they should arrive.
-        </p>
-        <ul class="mt-8 space-y-3 text-sm text-ink-muted">
-          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Baked the morning of your delivery</li>
-          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Two loaves can share a day, or land on two mornings</li>
-          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Milk loaf, Simple Dimples, cookies and cinnamon rolls on any subscription</li>
-          <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 bg-ink"></span>Pause or skip any week</li>
-        </ul>
-        <p class="mt-8 text-sm">
-          Already baking with us? <a href="/login" class="font-semibold underline underline-offset-4">Log in</a>
+  <Breadcrumbs items={[{ name: 'Order & Subscribe' }]} />
+
+  <section class="px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-7xl">
+      <div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div class="max-w-2xl">
+          <p class="eyebrow">Unlimited spots · Mon–Sun delivery</p>
+          <h1 class="font-editorial mt-3 text-4xl font-semibold text-charcoal sm:text-5xl">
+            Build your bakehouse drop.
+          </h1>
+          <p class="mt-4 text-base leading-relaxed text-muted">
+            Choose a standing weekly rhythm or pick a single calendar date. Mix sourdough loaves, fresh sourdough pizza bases (packs of 2 in reusable round tubs), and fika treats.
+          </p>
+        </div>
+        <p class="text-sm text-muted">
+          Already have an account? <a href="/login" class="font-semibold text-fjord underline underline-offset-4">Log in</a>
         </p>
       </div>
-      <div class="border border-ink p-6 sm:p-10">
-        <SubscribeForm error={error} values={values} />
-      </div>
+
+      <SubscribeForm error={error} values={values} selectedWeekdays={selectedWeekdays} />
     </div>
   </section>
 </Layout>

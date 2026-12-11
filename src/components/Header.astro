@@ -3,61 +3,94 @@ import Logo from './Logo.astro';
 import { nav } from '../data/site';
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const isActive = (href: string) => {
+  const cleanHref = href.split('#')[0];
+  if (href.includes('#')) return false;
+  return cleanHref === '/' ? path === '/' : path.startsWith(cleanHref);
+};
 ---
 
-<header class="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur-md">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-    <a href="/" class="text-ink" aria-label="Braw Bread home">
-      <Logo variant="horizontal" class="h-16 w-auto sm:h-20 lg:h-24" alt="" />
+<header class="sticky top-0 z-40 border-b border-hairline bg-linen/90 backdrop-blur-md">
+  <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+    <a href="/" class="flex items-center gap-3 text-charcoal group" aria-label="Braw Bread home">
+      <Logo variant="horizontal" class="h-12 w-auto sm:h-14 transition-opacity group-hover:opacity-85" alt="" />
     </a>
 
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Primary">
-      {nav.map((item) => (
-        <a
-          href={item.href}
-          class:list={[
-            'px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.18em] transition',
-            isActive(item.href) ? 'text-ink' : 'text-ink-muted hover:text-ink',
-          ]}
-        >
-          {item.label}
-        </a>
-      ))}
+      {nav.map((item) => {
+        const highlight = item.href.includes('pizzaBases');
+        return (
+          <a
+            href={item.href}
+            class:list={[
+              'rounded-full px-3.5 py-2 text-sm font-medium transition',
+              highlight
+                ? 'text-fjord hover:bg-fjord/10 font-semibold'
+                : isActive(item.href)
+                  ? 'bg-birch text-charcoal font-semibold'
+                  : 'text-muted hover:bg-birch/70 hover:text-charcoal',
+            ]}
+          >
+            {item.label}
+            {highlight && (
+              <span class="ml-1.5 inline-block rounded-full bg-butter px-1.5 py-0.5 font-mono text-[0.6rem] font-semibold uppercase tracking-wider text-charcoal">
+                New
+              </span>
+            )}
+          </a>
+        );
+      })}
     </nav>
 
-    <div class="flex items-center gap-3">
-      <a href="/account" class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-ink-muted hover:text-ink sm:inline">Account</a>
-      <a href="/subscribe" class="btn-fill !px-4 !py-2.5 hidden sm:inline-flex">Subscribe</a>
+    <div class="flex items-center gap-2.5">
+      <a
+        href="/account"
+        class="hidden rounded-full px-3.5 py-2 text-sm font-medium text-muted transition hover:bg-birch hover:text-charcoal sm:inline-flex"
+      >
+        Account
+      </a>
+      <a href="/subscribe" class="btn-fill !px-5 !py-2.5 hidden sm:inline-flex">
+        Order &amp; Subscribe
+      </a>
       <button
         type="button"
         id="menu-btn"
-        class="inline-flex h-10 w-10 items-center justify-center border border-ink lg:hidden"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-card text-charcoal transition hover:border-charcoal lg:hidden"
         aria-expanded="false"
         aria-controls="mobile-nav"
         aria-label="Open menu"
       >
         <span class="sr-only">Menu</span>
         <svg id="menu-icon-open" class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
         </svg>
         <svg id="menu-icon-close" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
         </svg>
       </button>
     </div>
   </div>
 
-  <nav id="mobile-nav" class="hidden border-t border-ink/10 px-5 py-5 lg:hidden" aria-label="Mobile">
+  <nav id="mobile-nav" class="hidden border-t border-hairline bg-linen px-5 py-5 lg:hidden" aria-label="Mobile">
     <div class="flex flex-col gap-1">
       {nav.map((item) => (
-        <a href={item.href} class="py-3 text-sm font-semibold uppercase tracking-[0.18em]">
-          {item.label}
+        <a
+          href={item.href}
+          class="flex items-center justify-between rounded-xl px-3 py-3 text-base font-medium text-charcoal hover:bg-birch"
+        >
+          <span>{item.label}</span>
+          {item.href.includes('pizzaBases') && (
+            <span class="rounded-full bg-butter px-2 py-0.5 font-mono text-[0.65rem] font-semibold uppercase text-charcoal">
+              New
+            </span>
+          )}
         </a>
       ))}
-      <a href="/account" class="py-3 text-sm font-semibold uppercase tracking-[0.18em]">Account</a>
-      <a href="/subscribe" class="btn-fill mt-3 w-full">Subscribe</a>
-      <a href="/contact" class="btn-ghost mt-2 w-full">Contact</a>
+      <a href="/account" class="rounded-xl px-3 py-3 text-base font-medium text-charcoal hover:bg-birch">Account</a>
+      <div class="mt-3 grid gap-2 pt-3 border-t border-hairline">
+        <a href="/subscribe" class="btn-fill w-full">Order &amp; Subscribe</a>
+        <a href="/contact" class="btn-ghost w-full">Contact Catherine</a>
+      </div>
     </div>
   </nav>
 </header>

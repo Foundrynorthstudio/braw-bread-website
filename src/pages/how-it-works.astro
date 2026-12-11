@@ -1,42 +1,65 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import Logo from '../components/Logo.astro';
 import { howItWorksSteps, howToJsonLd } from '../lib/seo';
 ---
 
 <Layout
-  title="How Weekly Sourdough Delivery Works | Braw Bread"
-  description="How Braw Bread weekly sourdough subscriptions work: choose your delivery day, bake that morning, deliver the same day, then pause or skip any week."
+  title="How Delivery & Reusable Pizza Tubs Work | Braw Bread"
+  description="How Braw Bread works: unlimited customers, any day Mon–Sun bookable, recurring or one-off drops, and reusable clear round tubs for sourdough pizza bases."
   crumbs={[{ name: 'How it works', path: '/how-it-works' }]}
   jsonLd={howToJsonLd()}
 >
   <Breadcrumbs items={[{ name: 'How it works' }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto max-w-3xl">
-      <div class="flex justify-center">
-        <Logo variant="mark" class="h-20 w-20" />
-      </div>
-      <p class="wordmark-sub mt-8 text-center text-[0.7rem] text-ink-muted">How it works</p>
-      <h1 class="mt-4 text-center text-4xl font-extrabold uppercase tracking-[0.08em]">From starter to doorstep</h1>
-      <p class="mx-auto mt-6 max-w-xl text-center text-base leading-relaxed text-ink-muted">
-        A small, repeating rhythm. You keep a standing order. We keep the starter lively.
-      </p>
 
-      <ol class="mt-16 space-y-0 border border-ink">
+  <section class="px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-5xl">
+      <div class="max-w-2xl">
+        <p class="eyebrow">The weekly rhythm</p>
+        <h1 class="font-editorial mt-3 text-4xl font-semibold leading-tight text-charcoal sm:text-5xl">
+          From Bertha the starter to your doorstep.
+        </h1>
+        <p class="mt-5 text-base leading-relaxed text-muted">
+          No waitlists and no fixed bake-day lock-in. Set up a standing weekly order on any day(s) Mon–Sun, or book a single date whenever the house needs bread or pizza night.
+        </p>
+      </div>
+
+      <ol class="mt-12 grid gap-4">
         {howItWorksSteps.map((step, index) => (
-          <li class:list={['grid gap-4 px-6 py-8 sm:grid-cols-[4rem_1fr] sm:px-8', index !== 0 && 'border-t border-ink']}>
-            <span class="text-sm font-semibold tracking-[0.2em] text-ink-muted">{String(index + 1).padStart(2, '0')}</span>
+          <li class="fika-card grid gap-4 p-6 sm:grid-cols-[4.5rem_1fr] sm:p-8">
+            <span class="font-mono text-sm font-semibold text-rye">{String(index + 1).padStart(2, '0')}</span>
             <div>
-              <h2 class="text-xl font-extrabold uppercase tracking-[0.1em]">{step.title}</h2>
-              <p class="mt-3 text-sm leading-relaxed text-ink-muted">{step.body}</p>
+              <h2 class="font-editorial text-2xl font-semibold text-charcoal">{step.title}</h2>
+              <p class="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">{step.body}</p>
             </div>
           </li>
         ))}
       </ol>
 
-      <div class="mt-12 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-        <a href="/subscribe" class="btn-fill">Start a subscription</a>
+      <div class="mt-12 overflow-hidden rounded-3xl border border-hairline bg-charcoal text-linen">
+        <div class="grid items-center md:grid-cols-12">
+          <div class="p-8 sm:p-10 md:col-span-7">
+            <p class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-butter">Reusable Tub Ledger</p>
+            <h2 class="font-editorial mt-3 text-3xl font-semibold text-linen">How the £2 tub deposit works</h2>
+            <p class="mt-4 text-sm leading-relaxed text-linen/75">
+              Fresh sourdough pizza bases come in packs of 2 (£5.50), with each dough ball proving inside its own clear round reusable tub. When you first add pizza bases, a £2 refundable deposit per tub (£4 per pack of 2) is logged on your account.
+            </p>
+            <p class="mt-3 text-sm leading-relaxed text-linen/75">
+              On future drops, simply leave your rinsed tubs on the doorstep — we swap them for freshly filled ones with zero extra deposit. Return your tubs anytime for a full deposit refund.
+            </p>
+          </div>
+          <div class="h-full md:col-span-5">
+            <img
+              src="/images/pizza-tubs-refill.jpg"
+              alt="Reusable clear round Braw Bread tubs ready for refill swap."
+              class="h-full min-h-[16rem] w-full object-cover"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-12 flex flex-wrap gap-3">
+        <a href="/subscribe" class="btn-fill">Build your drop</a>
         <a href="/faq" class="btn-ghost">Read the FAQ</a>
       </div>
     </div>

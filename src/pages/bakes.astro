@@ -7,108 +7,133 @@ import { productListJsonLd } from '../lib/seo';
 const bakes = [
   {
     ...products.loaf,
-    kicker: 'The hero bake',
-    extra: 'Long ferment, baked hot, wrapped so the crust stays lively until you tear it.',
-    cta: 'Add to a subscription',
-    href: '/subscribe',
-    style: 'fill' as const,
+    extra: 'Long cold ferment with our starter Bertha, baked hot until the crust crackles and wrapped so it stays lively until you slice it.',
+    cta: 'Order sourdough loaf',
+    href: '/subscribe?item=loaf',
+    highlight: false,
+  },
+  {
+    ...products.pizzaBases,
+    extra:
+      'Sold in packs of 2 (£5.50/pack). Each dough ball proves gently in its own clear round reusable tub — a refundable £2 deposit per tub (£4 per pack) is added once to your subscription ledger. Rinse and leave out for your next delivery swap.',
+    cta: 'Order pizza bases',
+    href: '/subscribe?item=pizzaBases',
+    highlight: true,
   },
   {
     ...products.milk,
-    kicker: 'Add-on',
-    extra: 'Soft, pale and gone in a sitting if Millie gets there first. Rides along on your delivery day.',
-    cta: 'Add the milk loaf',
-    href: '/subscribe',
-    style: 'ghost' as const,
-  },
-  {
-    ...products.dimples,
-    kicker: 'Add-on',
-    extra: 'The Warner household eats them by the dozen. Packed in a box, ready for the tin.',
-    cta: 'Add Simple Dimples',
-    href: '/subscribe',
-    style: 'ghost' as const,
-  },
-  {
-    ...products.cookies,
-    kicker: 'Add-on',
-    extra: 'A full dozen, packed ready for the tin or the school run.',
-    cta: 'Add cookies',
-    href: '/subscribe',
-    style: 'ghost' as const,
+    extra: 'Soft, pale, enriched and gone in a sitting if Millie gets there first. Order weekly or as a one-off treat.',
+    cta: 'Add milk loaf',
+    href: '/subscribe?item=milk',
+    highlight: false,
   },
   {
     ...products.rolls,
-    kicker: 'Add-on',
-    extra: 'A tray of six, best eaten warm - a few minutes in a low oven brings the glaze back to life.',
+    extra: 'A tray of six, best eaten warm — a few minutes in a low oven brings the vanilla glaze and cinnamon swirl right back to life.',
     cta: 'Add cinnamon rolls',
-    href: '/subscribe',
-    style: 'ghost' as const,
+    href: '/subscribe?item=rolls',
+    highlight: false,
+  },
+  {
+    ...products.dimples,
+    extra: 'The Warner household eats them by the dozen. Packed in a kraft box, ready for the fika tin.',
+    cta: 'Add Simple Dimples',
+    href: '/subscribe?item=dimples',
+    highlight: false,
+  },
+  {
+    ...products.cookies,
+    extra: 'A full dozen thick, chewy dark chocolate chip cookies finished with sea salt flakes.',
+    cta: 'Add cookies',
+    href: '/subscribe?item=cookies',
+    highlight: false,
   },
 ];
 ---
 
 <Layout
-  title="Sourdough, Milk Loaf, Simple Dimples, Cookies and Cinnamon Rolls | Braw Bread"
-  description="Weekly sourdough loaves, Catherine's milk loaf, Simple Dimples, a dozen cookies and a tray of cinnamon rolls for delivery in Scotland. Baked the morning they leave the oven."
+  title="The Bakes & Fresh Sourdough Pizza Bases | Braw Bread"
+  description="Browse Braw Bread sourdough loaves, fresh sourdough pizza bases in reusable round tubs (£2.75 each, packs of 2), Catherine's milk loaf, cinnamon rolls, Simple Dimples and cookies."
   crumbs={[{ name: 'The bakes', path: '/bakes' }]}
   jsonLd={productListJsonLd()}
 >
   <Breadcrumbs items={[{ name: 'The bakes' }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto max-w-6xl">
-      <p class="wordmark-sub text-[0.7rem] text-ink-muted">The bakes</p>
-      <h1 class="mt-4 max-w-2xl text-4xl font-extrabold uppercase tracking-[0.08em] sm:text-5xl">
-        Bread first. Treats when you want them.
+
+  <section class="px-5 pt-10 pb-14 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-7xl">
+      <p class="eyebrow">Catalogue · BB-01 to BB-06</p>
+      <h1 class="font-editorial mt-3 max-w-3xl text-4xl font-semibold leading-tight text-charcoal sm:text-5xl">
+        Small-batch bakes &amp; fresh sourdough pizza dough.
       </h1>
-      <p class="mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
-        The subscription is built around a weekly sourdough loaf. Catherine's milk loaf, Simple Dimples, cookies and cinnamon rolls ride along on the same drop.
+      <p class="mt-5 max-w-2xl text-base leading-relaxed text-muted">
+        Order any bake standalone or mix and match across your weekly drop or a one-off calendar date. Every delivery day from Monday to Sunday is open.
       </p>
     </div>
   </section>
 
-  {bakes.map((bake, index) => {
-    const hero = bake.id === 'loaf';
-    return (
-    <section id={bake.id} class:list={['border-t border-ink', hero && 'bg-ink text-cream']}>
-      <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 md:grid-cols-2">
-        <div class:list={['overflow-hidden', !hero && 'border border-ink', index === 1 && 'md:order-2']}>
-          <img
-            src={bake.image}
-            alt={bake.imageAlt}
-            width="775"
-            height="1024"
-            loading={index === 0 ? 'eager' : 'lazy'}
-            fetchpriority={index === 0 ? 'high' : 'auto'}
-            decoding="async"
-            class="aspect-[4/5] w-full object-cover"
-          />
-        </div>
-        <div class:list={[index === 1 && 'md:order-1']}>
-          <p class:list={['wordmark-sub text-[0.68rem]', hero ? 'text-cream/70' : 'text-ink-muted']}>
-            {bake.kicker}
-          </p>
-          <h2 class="mt-3 text-3xl font-extrabold uppercase tracking-[0.1em]">{bake.name}</h2>
-          <p class:list={['mt-5 text-base leading-relaxed', hero ? 'text-cream/75' : 'text-ink-muted']}>
-            {bake.detail} {bake.extra}
-          </p>
-          <p class="mt-6 text-lg font-semibold">{formatPrice(bake.price)} / {bake.unit}</p>
-          <a
-            href={bake.href}
-            class:list={[
-              'mt-8',
-              hero
-                ? 'btn-ghost !border-cream !text-cream hover:!bg-cream hover:!text-ink'
-                : bake.style === 'fill'
-                  ? 'btn-fill'
-                  : 'btn-ghost',
-            ]}
-          >
-            {bake.cta}
-          </a>
-        </div>
-      </div>
-    </section>
-    );
-  })}
+  <section class="px-5 pb-20 sm:px-8">
+    <div class="mx-auto max-w-7xl space-y-8">
+      {bakes.map((bake, index) => (
+        <article
+          id={bake.id}
+          class:list={[
+            'overflow-hidden rounded-3xl border scroll-mt-24',
+            bake.highlight ? 'border-fjord bg-card ring-1 ring-fjord/20' : 'border-hairline bg-card',
+          ]}
+        >
+          <div class="grid items-stretch md:grid-cols-12">
+            <div class:list={['md:col-span-5 bg-birch', index % 2 === 1 && 'md:order-2']}>
+              <img
+                src={bake.image}
+                alt={bake.imageAlt}
+                width="775"
+                height="1024"
+                loading={index < 2 ? 'eager' : 'lazy'}
+                decoding="async"
+                class="h-full min-h-[18rem] w-full object-cover md:min-h-[24rem]"
+              />
+            </div>
+            <div class:list={['flex flex-col justify-center p-7 sm:p-10 lg:p-12 md:col-span-7', index % 2 === 1 && 'md:order-1']}>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="spec-badge">{bake.code}</span>
+                <span class:list={['spec-badge', bake.highlight ? 'spec-badge-butter' : '']}>{bake.category}</span>
+              </div>
+              <h2 class="font-editorial mt-4 text-3xl font-semibold text-charcoal sm:text-4xl">{bake.name}</h2>
+              <p class="mt-2 font-mono text-xs text-rye">{bake.spec}</p>
+              <p class="mt-4 text-sm leading-relaxed text-muted sm:text-base">
+                {bake.detail} {bake.extra}
+              </p>
+
+              {bake.highlight && (
+                <div class="mt-6 grid gap-3 rounded-2xl border border-hairline bg-birch/70 p-4 sm:grid-cols-3">
+                  <div>
+                    <p class="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted">Base price</p>
+                    <p class="mt-1 font-mono text-sm font-semibold text-charcoal">£2.75 each</p>
+                  </div>
+                  <div>
+                    <p class="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted">Pack size</p>
+                    <p class="mt-1 font-mono text-sm font-semibold text-charcoal">Pack of 2 (£5.50)</p>
+                  </div>
+                  <div>
+                    <p class="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-fjord">Tub deposit</p>
+                    <p class="mt-1 font-mono text-sm font-semibold text-fjord">£2 / tub (£4 / pack)</p>
+                  </div>
+                </div>
+              )}
+
+              <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
+                <div>
+                  <span class="font-editorial text-2xl font-semibold text-charcoal">{formatPrice(bake.price)}</span>
+                  <span class="ml-1 font-mono text-xs text-muted">/ {bake.unit}</span>
+                </div>
+                <a href={bake.href} class={bake.highlight ? 'btn-fjord' : 'btn-fill'}>
+                  {bake.cta}
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
 </Layout>

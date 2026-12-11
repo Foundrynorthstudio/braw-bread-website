@@ -27,27 +27,34 @@ if (Astro.request.method === 'POST') {
 }
 ---
 
-<Layout title="Log in | Braw Bread" description="Log in to manage your Braw Bread subscription." noindex>
+<Layout title="Customer Portal Log In | Braw Bread" description="Log in to manage your Braw Bread deliveries, one-off dates, and reusable tub deposit balance." noindex>
   <section class="px-5 py-16 sm:px-8 sm:py-24">
-    <div class="mx-auto max-w-md border border-ink p-6 sm:p-10">
-      <Logo variant="mark" class="h-16 w-16" />
-      <p class="wordmark-sub mt-8 text-[0.7rem] text-ink-muted">Account</p>
-      <h1 class="mt-4 text-3xl font-extrabold uppercase tracking-[0.08em]">Log in</h1>
-      <p class="mt-4 text-sm text-ink-muted">Manage your weekly loaf, add-ons and delivery details.{import.meta.env.DEV && ' Local dummy login: username 1, password 1234.'}</p>
-      {error && <p class="mt-6 border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
-      <form method="post" class="mt-8 space-y-6">
+    <div class="mx-auto max-w-md fika-card p-8 sm:p-10">
+      <Logo variant="mark" class="h-14 w-14" />
+      <p class="eyebrow mt-6">Customer portal</p>
+      <h1 class="font-editorial mt-2 text-3xl font-semibold text-charcoal">Welcome back</h1>
+      <p class="mt-3 text-sm leading-relaxed text-muted">
+        Manage your weekly drops, book extra calendar dates, and check your reusable pizza tub deposit balance.
+        {import.meta.env.DEV && ' Local dev login: email 1, password 1234.'}
+      </p>
+      {error && (
+        <p class="mt-6 rounded-xl border border-lingon/30 bg-lingon/10 px-4 py-3 text-sm text-lingon">
+          {error}
+        </p>
+      )}
+      <form method="post" class="mt-7 space-y-5">
         <label class="block">
-          <span class="wordmark-sub text-[0.62rem]">Username</span>
+          <span class="eyebrow block mb-2">Email</span>
           <input class="input" type="text" name="email" required autocomplete="username" />
         </label>
         <label class="block">
-          <span class="wordmark-sub text-[0.62rem]">Password</span>
+          <span class="eyebrow block mb-2">Password</span>
           <input class="input" type="password" name="password" required autocomplete="current-password" />
         </label>
-        <button type="submit" class="btn-fill w-full">Log in</button>
+        <button type="submit" class="btn-fill w-full">Log in to portal</button>
       </form>
-      <p class="mt-6 text-sm text-ink-muted">
-        New here? <a href="/subscribe" class="font-semibold underline underline-offset-4">Start a subscription</a>
+      <p class="mt-6 text-sm text-muted">
+        New to Braw Bread? <a href="/subscribe" class="font-semibold text-fjord underline underline-offset-4">Start an order</a>
       </p>
     </div>
   </section>

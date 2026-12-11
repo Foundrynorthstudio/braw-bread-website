@@ -2,10 +2,16 @@
 import Layout from '../layouts/Layout.astro';
 ---
 
-<Layout title="Page not found | Braw Bread" description="That page is not on the Braw Bread site." noindex>
-  <section class="px-5 py-24 text-center sm:px-8">
-    <h1 class="text-4xl font-extrabold uppercase tracking-[0.08em]">Lost the loaf</h1>
-    <p class="mx-auto mt-4 max-w-md text-ink-muted">That page is not here. The bread, however, is still on the way.</p>
-    <a href="/" class="btn-fill mt-8">Back to Braw Bread</a>
+<Layout title="Page not found | Braw Bread" description="The page you asked for is not here." noindex>
+  <section class="px-5 py-24 sm:px-8">
+    <div class="mx-auto max-w-xl text-center">
+      <p class="eyebrow">404 · Empty tin</p>
+      <h1 class="font-editorial mt-3 text-4xl font-semibold text-charcoal sm:text-5xl">Nothing in this tin.</h1>
+      <p class="mt-4 text-base text-muted">That page has moved or never left the oven.</p>
+      <div class="mt-8 flex justify-center gap-3">
+        <a href="/" class="btn-fill">Back home</a>
+        <a href="/bakes" class="btn-ghost">See the bakes</a>
+      </div>
+    </div>
   </section>
 </Layout>

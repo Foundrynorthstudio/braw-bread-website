@@ -31,53 +31,58 @@ if (Astro.request.method === 'POST') {
 ---
 
 <Layout
-  title="Contact Braw Bread | Weekly Sourdough Delivery"
-  description="Write to Braw Bread about weekly sourdough deliveries, a pause, or an extra dozen Simple Dimples, cookies and cinnamon rolls."
+  title="Contact Braw Bread | Scottish Sourdough & Fika Bakehouse"
+  description="Write to Braw Bread about delivery postcodes, fresh sourdough pizza base tub swaps, or special bake requests."
   crumbs={[{ name: 'Contact', path: '/contact' }]}
   pageType="ContactPage"
 >
   <Breadcrumbs items={[{ name: 'Contact' }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-2">
-      <div>
-        <p class="wordmark-sub text-[0.7rem] text-ink-muted">Contact</p>
-        <h1 class="mt-4 text-4xl font-extrabold uppercase tracking-[0.08em]">Write to the bakehouse</h1>
-        <p class="mt-6 max-w-md text-base leading-relaxed text-ink-muted">
-          Questions about delivery, a pause, or an extra tray of rolls - send a note. For a weekly loaf, the subscribe form is the shortest path.
+
+  <section class="px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <div class="mx-auto grid max-w-6xl gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <p class="eyebrow">Contact</p>
+        <h1 class="font-editorial mt-3 text-4xl font-semibold text-charcoal sm:text-5xl">Write to the bakehouse</h1>
+        <p class="mt-5 text-base leading-relaxed text-muted">
+          Questions about delivery postcodes, pizza night orders, tub returns, or an extra tray of cinnamon rolls? Send a note below. To place an order or change a drop, use the subscribe builder or your customer portal.
         </p>
-        <p class="mt-8 text-sm">
-          <a href={`mailto:${business.email}`} class="font-semibold underline underline-offset-4">{business.email}</a>
-        </p>
+        <div class="mt-8 birch-panel p-6">
+          <p class="eyebrow">Direct email</p>
+          <p class="mt-2">
+            <a href={`mailto:${business.email}`} class="font-semibold text-fjord hover:underline underline-offset-4">{business.email}</a>
+          </p>
+          <p class="mt-4 text-xs text-muted">{business.areaServed}</p>
+        </div>
       </div>
 
       <form
         name="contact"
         method="POST"
-        class="border border-ink p-6 sm:p-10 space-y-6"
+        class="fika-card p-6 sm:p-10 space-y-6 lg:col-span-7"
         id="contact-form"
       >
-        {error && <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">{error}</p>}
+        {error && <p class="rounded-xl border border-lingon/30 bg-lingon/10 px-4 py-3 text-sm text-lingon">{error}</p>}
+        {sent && (
+          <p class="rounded-xl border border-pine/30 bg-pine/10 px-4 py-3 text-sm text-pine">
+            Thank you — your message is in Catherine's inbox and we will write back shortly.
+          </p>
+        )}
         <p class="hidden">
           <label>Do not fill this out <input name="bot-field" /></label>
         </p>
         <label class="block">
-          <span class="wordmark-sub text-[0.62rem]">Name</span>
-          <input class="input" type="text" name="name" required autocomplete="name" />
+          <span class="eyebrow block mb-2">Name</span>
+          <input class="input" type="text" name="name" required autocomplete="name" placeholder="Your name" />
         </label>
         <label class="block">
-          <span class="wordmark-sub text-[0.62rem]">Email</span>
-          <input class="input" type="email" name="email" required autocomplete="email" />
+          <span class="eyebrow block mb-2">Email</span>
+          <input class="input" type="email" name="email" required autocomplete="email" placeholder="you@example.com" />
         </label>
         <label class="block">
-          <span class="wordmark-sub text-[0.62rem]">Message</span>
-          <textarea class="input min-h-32 resize-y" name="message" required></textarea>
+          <span class="eyebrow block mb-2">Message</span>
+          <textarea class="input min-h-36 resize-y" name="message" required placeholder="Tell us what you need..."></textarea>
         </label>
-        <button type="submit" class="btn-fill w-full sm:w-auto">Send</button>
-        {sent && (
-          <p class="border border-ink bg-cream-deep px-4 py-3 text-sm">
-            Thank you. We will write back shortly.
-          </p>
-        )}
+        <button type="submit" class="btn-fill w-full sm:w-auto">Send message</button>
       </form>
     </div>
   </section>

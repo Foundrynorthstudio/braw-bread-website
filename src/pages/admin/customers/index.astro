@@ -2,14 +2,16 @@
 export const prerender = false;
 
 import AdminLayout from '../../../layouts/AdminLayout.astro';
-import { searchCustomers, getSubscriptionByCustomerId } from '../../../lib/db';
+import { getCustomerTubBalance, getSubscriptionByCustomerId, searchCustomers } from '../../../lib/db';
 import { itemsLabel } from '../../../lib/subscriptions';
+import { formatPrice } from '../../../data/site';
 
 const q = Astro.url.searchParams.get('q') ?? '';
 const customers = await Promise.all(
   (await searchCustomers(q)).map(async (customer) => ({
     ...customer,
     subscription: await getSubscriptionByCustomerId(customer.id),
+    tubs: await getCustomerTubBalance(customer.id),
   })),
 );
 ---
@@ -17,47 +19,57 @@ const customers = await Promise.all(
 <AdminLayout title="Customers | Braw Bread bakehouse">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <p class="wordmark-sub text-[0.68rem] text-ink-muted">People</p>
-      <h1 class="mt-2 text-3xl font-extrabold uppercase tracking-[0.08em]">Customers</h1>
+      <p class="eyebrow">Unlimited customer directory</p>
+      <h1 class="font-editorial mt-2 text-3xl font-semibold text-charcoal">Customers ({customers.length})</h1>
     </div>
     <form method="get" class="flex w-full max-w-md gap-2">
       <input class="input" type="search" name="q" value={q} placeholder="Name, email, phone, postcode" />
-      <button class="btn-fill !px-4" type="submit">Search</button>
+      <button class="btn-fill !px-5" type="submit">Search</button>
     </form>
   </div>
 
-  <section class="mt-10 overflow-x-auto border border-ink">
+  <section class="mt-8 overflow-x-auto fika-card">
     {customers.length === 0 ? (
-      <p class="p-6 text-sm text-ink-muted">{q ? 'No customers match that search.' : 'No customers yet. New subscriptions appear here.'}</p>
+      <p class="p-6 text-sm text-muted">{q ? 'No customers match that search.' : 'No customers yet. New signups appear here.'}</p>
     ) : (
-      <table class="w-full min-w-[680px] text-left text-sm">
-        <thead class="border-b border-ink bg-cream-deep text-[0.65rem] font-semibold uppercase tracking-[0.16em]">
+      <table class="w-full min-w-[740px] text-left text-sm">
+        <thead class="border-b border-hairline bg-birch/60 font-mono text-[0.65rem] uppercase tracking-[0.14em] text-muted">
           <tr>
             <th class="px-4 py-3">Customer</th>
             <th class="px-4 py-3">Phone</th>
             <th class="px-4 py-3">Address</th>
-            <th class="px-4 py-3">Plan</th>
+            <th class="px-4 py-3">Standing Plan</th>
+            <th class="px-4 py-3">Tubs Held</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody class="divide-y divide-hairline">
           {customers.map((customer) => (
-            <tr class="border-b border-ink/20 last:border-0">
-              <td class="px-4 py-3">
-                <a href={`/admin/customers/${customer.id}`} class="font-semibold underline-offset-4 hover:underline">{customer.name}</a>
-                <div class="text-ink-muted">{customer.email}</div>
-                <div class="text-[0.65rem] uppercase tracking-[0.14em] text-ink-muted">{customer.subscription?.status ?? 'none'}</div>
+            <tr>
+              <td class="px-4 py-3.5">
+                <a href={`/admin/customers/${customer.id}`} class="font-semibold text-charcoal hover:text-fjord hover:underline underline-offset-4">
+                  {customer.name}
+                </a>
+                <div class="text-xs text-muted">{customer.email}</div>
+                <span class="spec-badge mt-1 !py-0.5 !px-2 !text-[0.6rem]">{customer.subscription?.status ?? 'one-off'}</span>
               </td>
-              <td class="px-4 py-3">
+              <td class="px-4 py-3.5 text-xs">
                 <a href={`tel:${customer.phone}`} class="hover:underline">{customer.phone}</a>
               </td>
-              <td class="px-4 py-3">
-                <div>{customer.address}</div>
-                <div>{customer.postcode}</div>
+              <td class="px-4 py-3.5 text-xs text-muted">
+                <div class="text-charcoal">{customer.address}</div>
+                <div class="font-mono">{customer.postcode}</div>
               </td>
-              <td class="px-4 py-3">
-                {customer.subscription
-                  ? itemsLabel(customer.subscription.loaves, customer.subscription.cookies, customer.subscription.rolls, customer.subscription.milk, customer.subscription.dimples)
-                  : '-'}
+              <td class="px-4 py-3.5 text-xs text-charcoal">
+                {customer.subscription ? itemsLabel(customer.subscription) : 'One-off orders only'}
+              </td>
+              <td class="px-4 py-3.5 font-mono text-xs">
+                {customer.tubs.tubsHeld > 0 ? (
+                  <span class="text-fjord font-semibold">
+                    {customer.tubs.tubsHeld} ({formatPrice(customer.tubs.depositPence / 100)})
+                  </span>
+                ) : (
+                  <span class="text-muted">0</span>
+                )}
               </td>
             </tr>
           ))}

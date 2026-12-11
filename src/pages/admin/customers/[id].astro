@@ -3,17 +3,24 @@ export const prerender = false;
 
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { formatLongDate, weekdaysLabel } from '../../../lib/dates';
-import { getCustomerById, listDeliveriesForCustomer, updateCustomer } from '../../../lib/db';
+import {
+  getCustomerById,
+  getCustomerTubBalance,
+  getSubscriptionByCustomerId,
+  listDeliveriesForCustomer,
+  updateCustomer,
+} from '../../../lib/db';
 import {
   activateSubscription,
   cancelSubscription,
   digitsOnly,
   itemsLabel,
   pauseSubscription,
+  recordTubSwap,
   resumeSubscription,
   weeklyTotalLabel,
 } from '../../../lib/subscriptions';
-import { getSubscriptionByCustomerId } from '../../../lib/db';
+import { formatPrice } from '../../../data/site';
 
 const id = Astro.params.id ?? '';
 const customer = await getCustomerById(id);
@@ -39,11 +46,17 @@ if (Astro.request.method === 'POST') {
       if (!email.includes('@')) throw new Error('Email looks wrong.');
       await updateCustomer(id, { name, phone, email, address, postcode, notes, adminNotes });
       notice = 'Customer saved.';
+    } else if (action === 'tub_swap') {
+      const tubsIssued = Number(form.get('tubsIssued') ?? 0);
+      const tubsReturned = Number(form.get('tubsReturned') ?? 0);
+      const notes = String(form.get('notes') ?? '').trim();
+      await recordTubSwap(id, { tubsIssued, tubsReturned, notes });
+      notice = 'Tub ledger updated.';
     } else if (action === 'activate') await activateSubscription(id);
     else if (action === 'pause') await pauseSubscription(id);
     else if (action === 'resume') await resumeSubscription(id);
     else if (action === 'cancel') await cancelSubscription(id);
-    if (action !== 'profile' && !notice) notice = 'Subscription updated.';
+    if (action !== 'profile' && action !== 'tub_swap' && !notice) notice = 'Subscription updated.';
   } catch (err) {
     error = err instanceof Error ? err.message : 'Could not save that.';
   }
@@ -54,75 +67,110 @@ if (Astro.request.method === 'POST') {
 
 const fresh = (await getCustomerById(id))!;
 const subscription = await getSubscriptionByCustomerId(id);
-const deliveries = await listDeliveriesForCustomer(id, 24);
+const deliveries = await listDeliveriesForCustomer(id, 30);
+const tubBalance = await getCustomerTubBalance(id);
 ---
 
 <AdminLayout title={`${fresh.name} | Braw Bread bakehouse`} notice={notice} error={error}>
-  <p class="text-sm"><a href="/admin/customers" class="underline underline-offset-4">All customers</a></p>
-  <h1 class="mt-4 text-3xl font-extrabold uppercase tracking-[0.08em]">{fresh.name}</h1>
-  <p class="mt-2 text-sm text-ink-muted">{fresh.email} / {fresh.phone}</p>
+  <p class="text-sm"><a href="/admin/customers" class="text-fjord underline underline-offset-4">&larr; All customers</a></p>
+  <h1 class="font-editorial mt-3 text-3xl font-semibold text-charcoal">{fresh.name}</h1>
+  <p class="mt-1 text-sm text-muted">{fresh.email} · {fresh.phone}</p>
 
-  <div class="mt-10 grid gap-10 lg:grid-cols-2">
-    <section class="border border-ink p-6">
-      <h2 class="wordmark-sub text-[0.62rem]">Details</h2>
-      <form method="post" class="mt-6 space-y-5">
+  <div class="mt-8 grid gap-8 lg:grid-cols-2">
+    <section class="fika-card p-6 sm:p-8">
+      <p class="eyebrow">Customer details</p>
+      <form method="post" class="mt-5 space-y-4">
         <input type="hidden" name="action" value="profile" />
-        <label class="block"><span class="wordmark-sub text-[0.62rem]">Name</span><input class="input" name="name" required value={fresh.name} /></label>
-        <label class="block"><span class="wordmark-sub text-[0.62rem]">Phone</span><input class="input" name="phone" required value={fresh.phone} /></label>
-        <label class="block"><span class="wordmark-sub text-[0.62rem]">Email</span><input class="input" type="email" name="email" required value={fresh.email} /></label>
-        <label class="block"><span class="wordmark-sub text-[0.62rem]">Address</span><input class="input" name="address" required value={fresh.address} /></label>
-        <label class="block"><span class="wordmark-sub text-[0.62rem]">Postcode</span><input class="input" name="postcode" required value={fresh.postcode} /></label>
-        <label class="block"><span class="wordmark-sub text-[0.62rem]">Customer notes</span><textarea class="input min-h-20" name="notes">{fresh.notes}</textarea></label>
-        <label class="block"><span class="wordmark-sub text-[0.62rem]">Bakehouse notes</span><textarea class="input min-h-20" name="adminNotes">{fresh.adminNotes}</textarea></label>
-        <button class="btn-fill" type="submit">Save</button>
+        <label class="block"><span class="eyebrow block mb-1">Name</span><input class="input" name="name" required value={fresh.name} /></label>
+        <label class="block"><span class="eyebrow block mb-1">Phone</span><input class="input" name="phone" required value={fresh.phone} /></label>
+        <label class="block"><span class="eyebrow block mb-1">Email</span><input class="input" type="email" name="email" required value={fresh.email} /></label>
+        <label class="block"><span class="eyebrow block mb-1">Address</span><input class="input" name="address" required value={fresh.address} /></label>
+        <label class="block"><span class="eyebrow block mb-1">Postcode</span><input class="input" name="postcode" required value={fresh.postcode} /></label>
+        <label class="block"><span class="eyebrow block mb-1">Customer notes</span><textarea class="input min-h-20" name="notes">{fresh.notes}</textarea></label>
+        <label class="block"><span class="eyebrow block mb-1">Bakehouse notes</span><textarea class="input min-h-20" name="adminNotes">{fresh.adminNotes}</textarea></label>
+        <button class="btn-fill" type="submit">Save customer</button>
       </form>
     </section>
 
-    <section class="border border-ink p-6">
-      <h2 class="wordmark-sub text-[0.62rem]">Subscription</h2>
-      {subscription ? (
-        <div class="mt-6 space-y-2 text-sm">
-          <p class="text-lg font-extrabold uppercase tracking-[0.08em]">{subscription.status}</p>
-          <p>{itemsLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk, subscription.dimples)}</p>
-          <p>{weekdaysLabel(subscription.deliveryWeekdays)}</p>
-          <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk, subscription.dimples)}</p>
-          <p>Starts {formatLongDate(subscription.startDate)}</p>
+    <div class="space-y-8">
+      <section class="fika-card p-6 sm:p-8">
+        <p class="eyebrow">Standing weekly plan</p>
+        {subscription ? (
+          <div class="mt-4 space-y-2 text-sm text-muted">
+            <p class="font-editorial text-2xl font-semibold uppercase text-charcoal">{subscription.status}</p>
+            <p class="text-charcoal font-medium">{itemsLabel(subscription)}</p>
+            <p>{weekdaysLabel(subscription.deliveryWeekdays)}</p>
+            <p class="font-mono text-charcoal font-semibold">
+              {weeklyTotalLabel(subscription, subscription.deliveryWeekdays.length)}
+            </p>
+            <p>Starts {formatLongDate(subscription.startDate)}</p>
+          </div>
+        ) : (
+          <p class="mt-4 text-sm text-muted">No weekly subscription on this account (one-off bookings only).</p>
+        )}
+        {subscription && (
+          <div class="mt-6 flex flex-wrap gap-2">
+            {subscription.status === 'pending' && (
+              <form method="post"><input type="hidden" name="action" value="activate" /><button class="btn-fill" type="submit">Confirm &amp; activate</button></form>
+            )}
+            {subscription.status === 'active' && (
+              <form method="post"><input type="hidden" name="action" value="pause" /><button class="btn-ghost" type="submit">Pause</button></form>
+            )}
+            {subscription.status === 'paused' && (
+              <form method="post"><input type="hidden" name="action" value="resume" /><button class="btn-fjord" type="submit">Resume</button></form>
+            )}
+            {subscription.status !== 'cancelled' && (
+              <form method="post"><input type="hidden" name="action" value="cancel" /><button class="btn-ghost text-lingon" type="submit">Cancel</button></form>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section class="fika-card p-6 sm:p-8">
+        <div class="flex items-center justify-between">
+          <p class="eyebrow">Reusable tubs &amp; deposit</p>
+          <span class="spec-badge spec-badge-fjord">
+            {tubBalance.tubsHeld} held · {formatPrice(tubBalance.depositPence / 100)}
+          </span>
         </div>
-      ) : (
-        <p class="mt-6 text-sm text-ink-muted">No subscription on this account.</p>
-      )}
-      {subscription && (
-        <div class="mt-8 flex flex-wrap gap-2">
-          {subscription.status === 'pending' && (
-            <form method="post"><input type="hidden" name="action" value="activate" /><button class="btn-fill" type="submit">Confirm drop</button></form>
-          )}
-          {subscription.status === 'active' && (
-            <form method="post"><input type="hidden" name="action" value="pause" /><button class="btn-ghost" type="submit">Pause</button></form>
-          )}
-          {subscription.status === 'paused' && (
-            <form method="post"><input type="hidden" name="action" value="resume" /><button class="btn-fill" type="submit">Resume</button></form>
-          )}
-          {subscription.status !== 'cancelled' && (
-            <form method="post"><input type="hidden" name="action" value="cancel" /><button class="btn-ghost" type="submit">Cancel</button></form>
-          )}
-        </div>
-      )}
-    </section>
+        <form method="post" class="mt-5 grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="action" value="tub_swap" />
+          <label class="block">
+            <span class="eyebrow block mb-1">Tubs issued</span>
+            <input type="number" name="tubsIssued" min="0" max="50" value="0" class="input font-mono" />
+          </label>
+          <label class="block">
+            <span class="eyebrow block mb-1">Tubs returned</span>
+            <input type="number" name="tubsReturned" min="0" max="50" value="0" class="input font-mono" />
+          </label>
+          <label class="block sm:col-span-2">
+            <span class="eyebrow block mb-1">Note</span>
+            <input type="text" name="notes" class="input" placeholder="e.g. Returned 2 clean tubs on doorstep" />
+          </label>
+          <div class="sm:col-span-2">
+            <button type="submit" class="btn-fjord">Record tub adjustment</button>
+          </div>
+        </form>
+      </section>
+    </div>
   </div>
 
-  <section class="mt-10 border border-ink">
-    <h2 class="border-b border-ink px-6 py-4 text-sm font-extrabold uppercase tracking-[0.12em]">Deliveries</h2>
+  <section class="mt-8 fika-card overflow-hidden">
+    <h2 class="border-b border-hairline bg-birch/60 px-6 py-4 font-mono text-xs uppercase tracking-[0.14em] text-muted">
+      Deliveries
+    </h2>
     {deliveries.length === 0 ? (
-      <p class="p-6 text-sm text-ink-muted">No deliveries yet.</p>
+      <p class="p-6 text-sm text-muted">No deliveries yet.</p>
     ) : (
-      <ul class="divide-y divide-ink/15 text-sm">
+      <ul class="divide-y divide-hairline text-sm">
         {deliveries.map((item) => (
-          <li class="flex items-start justify-between gap-4 px-6 py-3">
+          <li class="flex items-start justify-between gap-4 px-6 py-3.5">
             <span>
-              <span class="block font-semibold">{formatLongDate(item.date)}</span>
-              <span class="text-ink-muted">{itemsLabel(item.loaves, item.cookies, item.rolls, item.milk, item.dimples)}</span>
+              <span class="font-semibold text-charcoal">{formatLongDate(item.date)}</span>
+              <span class="ml-2 spec-badge !py-0.5 !px-2 !text-[0.6rem]">{item.kind === 'one_off' ? 'One-off' : 'Weekly'}</span>
+              <span class="block text-muted mt-0.5">{itemsLabel(item)}</span>
             </span>
-            <span class="text-[0.65rem] uppercase tracking-[0.14em]">{item.status}</span>
+            <span class="font-mono text-xs uppercase tracking-wider text-muted">{item.status}</span>
           </li>
         ))}
       </ul>

@@ -5,47 +5,51 @@ import { business, nav } from '../data/site';
 const year = new Date().getFullYear();
 ---
 
-<footer class="bg-ink text-cream">
-  <div class="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-4">
-    <div class="md:col-span-2">
-      <a href="/" class="inline-block text-cream" aria-label="Braw Bread home">
-        <Logo variant="horizontal" invert class="h-14 w-auto sm:h-16" alt="" />
-      </a>
-      <p class="mt-6 max-w-sm text-sm leading-relaxed text-cream/70">
-        Weekly sourdough, plus milk loaf, Simple Dimples, cookies and cinnamon rolls. Naturally leavened, baked the morning they leave the oven.
-      </p>
+<footer class="bg-charcoal text-linen">
+  <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+    <div class="grid gap-12 md:grid-cols-12">
+      <div class="md:col-span-5">
+        <a href="/" class="inline-block text-linen" aria-label="Braw Bread home">
+          <Logo variant="horizontal" invert class="h-12 w-auto sm:h-14" alt="" />
+        </a>
+        <p class="mt-5 max-w-sm text-sm leading-relaxed text-linen/70">
+          Small-batch Scottish sourdough, fika bakes, and fresh sourdough pizza bases in reusable clear round tubs. Baked the morning they arrive — any day Monday to Sunday.
+        </p>
+        <div class="mt-6 inline-flex items-center gap-2 rounded-full border border-linen/15 bg-linen/5 px-3.5 py-1.5 font-mono text-[0.7rem] text-butter">
+          <span>REUSABLE TUB LOOP</span>
+          <span class="text-linen/40">·</span>
+          <span class="text-linen/80">£2 refundable deposit per tub</span>
+        </div>
+      </div>
+
+      <div class="md:col-span-3">
+        <p class="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-linen/50">Explore</p>
+        <ul class="mt-4 space-y-2.5 text-sm text-linen/80">
+          {nav.map((item) => (
+            <li><a href={item.href} class="transition hover:text-linen">{item.label}</a></li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="md:col-span-4">
+        <p class="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-linen/50">Customer &amp; Bakehouse</p>
+        <ul class="mt-4 space-y-2.5 text-sm text-linen/80">
+          <li><a href="/subscribe" class="transition hover:text-linen">Start a subscription or one-off order</a></li>
+          <li><a href="/account" class="transition hover:text-linen">Customer portal &amp; tub balance</a></li>
+          <li><a href="/contact" class="transition hover:text-linen">Say hello</a></li>
+          <li class="pt-2 text-linen/60">{business.areaServed}</li>
+          <li>
+            <a href={`mailto:${business.email}`} class="text-butter transition hover:underline">{business.email}</a>
+          </li>
+        </ul>
+      </div>
     </div>
 
-    <div>
-      <p class="wordmark-sub mb-4 text-[0.65rem] text-cream">Visit</p>
-      <ul class="space-y-2 text-sm text-cream/75">
-        {nav.map((item) => (
-          <li><a href={item.href} class="hover:text-cream">{item.label}</a></li>
-        ))}
-        <li><a href="/subscribe" class="hover:text-cream">Subscribe</a></li>
-        <li><a href="/account" class="hover:text-cream">Account</a></li>
-        <li><a href="/contact" class="hover:text-cream">Contact</a></li>
-      </ul>
-    </div>
-
-    <div>
-      <p class="wordmark-sub mb-4 text-[0.65rem] text-cream">The bakehouse</p>
-      <ul class="space-y-2 text-sm text-cream/75">
-        <li>{business.areaServed}</li>
-        <li>A small home bakehouse</li>
-        <li>
-          <a href={`mailto:${business.email}`} class="hover:text-cream">{business.email}</a>
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="border-t border-cream/15">
-    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 text-[0.7rem] uppercase tracking-[0.16em] text-cream/50 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-      <p>Copyright {year} {business.legalName}</p>
+    <div class="mt-14 flex flex-col gap-3 border-t border-linen/10 pt-6 font-mono text-[0.7rem] text-linen/50 sm:flex-row sm:items-center sm:justify-between">
+      <p>&copy; {year} {business.legalName} · Scotland</p>
       <div class="flex gap-6">
-        <a href="/privacy" class="hover:text-cream">Privacy</a>
-        <a href="/terms" class="hover:text-cream">Terms</a>
+        <a href="/privacy" class="transition hover:text-linen">Privacy</a>
+        <a href="/terms" class="transition hover:text-linen">Terms</a>
       </div>
     </div>
   </div>

@@ -6,18 +6,18 @@ interface Props {
 const { items } = Astro.props;
 ---
 
-<nav aria-label="Breadcrumb" class="px-5 pt-8 sm:px-8">
-  <ol class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+<nav aria-label="Breadcrumb" class="px-5 pt-7 sm:px-8">
+  <ol class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[0.7rem] uppercase tracking-[0.12em] text-muted">
     <li>
-      <a href="/" class="hover:text-ink">Home</a>
+      <a href="/" class="transition hover:text-charcoal">Home</a>
     </li>
     {items.map((item) => (
       <li class="flex items-center gap-2">
-        <span aria-hidden="true">/</span>
+        <span aria-hidden="true" class="text-hairline">/</span>
         {item.href ? (
-          <a href={item.href} class="hover:text-ink">{item.name}</a>
+          <a href={item.href} class="transition hover:text-charcoal">{item.name}</a>
         ) : (
-          <span class="text-ink" aria-current="page">{item.name}</span>
+          <span class="text-charcoal font-medium" aria-current="page">{item.name}</span>
         )}
       </li>
     ))}

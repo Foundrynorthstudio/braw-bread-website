@@ -2,7 +2,19 @@ import { env } from 'cloudflare:workers';
 import { nextFridayOnOrAfter, stringifyWeekdays, weekdaysFromStored } from './dates';
 import { nextId, nowIso } from './ids';
 import { hashPassword } from './passwords';
-import type { Customer, Delivery, DeliveryRow, DeliveryStatus, Message, Subscription, SubscriptionStatus } from './types';
+import type {
+  Customer,
+  Delivery,
+  DeliveryKind,
+  DeliveryRow,
+  DeliveryStatus,
+  Message,
+  OrderItems,
+  Subscription,
+  SubscriptionStatus,
+  TubBalance,
+  TubLedgerEntry,
+} from './types';
 
 type Row = Record<string, unknown>;
 
@@ -39,14 +51,22 @@ async function seedDevAccounts() {
   const subscription = await createSubscription({
     customerId: customer.id,
     loaves: 1,
-    cookies: true,
-    rolls: false,
-    milk: false,
-    dimples: false,
+    pizzaPacks: 1,
+    milkQty: 0,
+    dimplesQty: 0,
+    cookiesQty: 1,
+    rollsQty: 0,
     startDate: nextFridayOnOrAfter(),
     deliveryWeekdays: [5],
   });
   await updateSubscription(subscription.id, { status: 'active' });
+  await addTubLedgerEntry({
+    customerId: customer.id,
+    deltaTubs: 2,
+    depositPence: 400,
+    reason: 'subscription_deposit',
+    notes: 'Initial pack of 2 fresh sourdough pizza bases (2 reusable clear round tubs).',
+  });
 }
 
 async function first(sql: string, ...params: unknown[]) {
@@ -60,6 +80,13 @@ async function all(sql: string, ...params: unknown[]) {
 
 async function run(sql: string, ...params: unknown[]) {
   await (await db()).prepare(sql).bind(...params).run();
+}
+
+function qtyFromRow(row: Row, qtyKey: string, legacyBoolKey: string) {
+  if (row[qtyKey] !== undefined && row[qtyKey] !== null) {
+    return Math.max(0, Number(row[qtyKey]) || 0);
+  }
+  return row[legacyBoolKey] ? 1 : 0;
 }
 
 function mapCustomer(row: Row): Customer {
@@ -85,13 +112,14 @@ function mapSubscription(row: Row): Subscription {
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     status: String(row.status) as SubscriptionStatus,
-    loaves: Number(row.loaves),
-    cookies: Boolean(row.cookies),
-    rolls: Boolean(row.rolls),
-    milk: Boolean(row.milk),
-    dimples: Boolean(row.dimples),
+    loaves: Math.max(0, Number(row.loaves) || 0),
+    pizzaPacks: Math.max(0, Number(row.pizza_packs) || 0),
+    milkQty: qtyFromRow(row, 'milk_qty', 'milk'),
+    dimplesQty: qtyFromRow(row, 'dimples_qty', 'dimples'),
+    cookiesQty: qtyFromRow(row, 'cookies_qty', 'cookies'),
+    rollsQty: qtyFromRow(row, 'rolls_qty', 'rolls'),
     startDate: String(row.start_date),
-    deliveryWeekdays: weekdaysFromStored(String(row.delivery_weekdays ?? ''), Number(row.loaves), String(row.start_date)),
+    deliveryWeekdays: weekdaysFromStored(String(row.delivery_weekdays ?? ''), String(row.start_date)),
     cancelledAt: String(row.cancelled_at),
   };
 }
@@ -100,17 +128,34 @@ function mapDelivery(row: Row): Delivery {
   return {
     id: String(row.id),
     customerId: String(row.customer_id),
-    subscriptionId: String(row.subscription_id),
+    subscriptionId: row.subscription_id ? String(row.subscription_id) : null,
+    kind: (String(row.kind || 'subscription') as DeliveryKind),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     date: String(row.date),
     status: String(row.status) as DeliveryStatus,
-    loaves: Number(row.loaves),
-    cookies: Boolean(row.cookies),
-    rolls: Boolean(row.rolls),
-    milk: Boolean(row.milk),
-    dimples: Boolean(row.dimples),
-    notes: String(row.notes),
+    loaves: Math.max(0, Number(row.loaves) || 0),
+    pizzaPacks: Math.max(0, Number(row.pizza_packs) || 0),
+    milkQty: qtyFromRow(row, 'milk_qty', 'milk'),
+    dimplesQty: qtyFromRow(row, 'dimples_qty', 'dimples'),
+    cookiesQty: qtyFromRow(row, 'cookies_qty', 'cookies'),
+    rollsQty: qtyFromRow(row, 'rolls_qty', 'rolls'),
+    tubsIssued: Math.max(0, Number(row.tubs_issued) || 0),
+    tubsReturned: Math.max(0, Number(row.tubs_returned) || 0),
+    notes: String(row.notes ?? ''),
+  };
+}
+
+function mapTubEntry(row: Row): TubLedgerEntry {
+  return {
+    id: String(row.id),
+    customerId: String(row.customer_id),
+    deliveryId: row.delivery_id ? String(row.delivery_id) : null,
+    createdAt: String(row.created_at),
+    deltaTubs: Number(row.delta_tubs) || 0,
+    depositPence: Number(row.deposit_pence) || 0,
+    reason: String(row.reason),
+    notes: String(row.notes ?? ''),
   };
 }
 
@@ -193,30 +238,38 @@ export async function searchCustomers(query = '') {
   return (await all(sql, ...params)).map(mapCustomer);
 }
 
-export async function createSubscription(input: {
-  customerId: string;
-  loaves: number;
-  cookies: boolean;
-  rolls: boolean;
-  milk: boolean;
-  dimples: boolean;
-  startDate: string;
-  deliveryWeekdays: number[];
-}) {
+export async function createSubscription(
+  input: OrderItems & {
+    customerId: string;
+    startDate: string;
+    deliveryWeekdays: number[];
+    status?: SubscriptionStatus;
+  },
+) {
   const id = nextId('s');
   const now = nowIso();
   await run(
-    `INSERT INTO subscriptions (id, customer_id, created_at, updated_at, status, loaves, cookies, rolls, milk, dimples, start_date, delivery_weekdays, cancelled_at)
-     VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, '')`,
+    `INSERT INTO subscriptions (
+       id, customer_id, created_at, updated_at, status,
+       loaves, pizza_packs, cookies, rolls, milk, dimples,
+       milk_qty, dimples_qty, cookies_qty, rolls_qty,
+       start_date, delivery_weekdays, cancelled_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')`,
     id,
     input.customerId,
     now,
     now,
+    input.status ?? 'pending',
     input.loaves,
-    input.cookies ? 1 : 0,
-    input.rolls ? 1 : 0,
-    input.milk ? 1 : 0,
-    input.dimples ? 1 : 0,
+    input.pizzaPacks,
+    input.cookiesQty > 0 ? 1 : 0,
+    input.rollsQty > 0 ? 1 : 0,
+    input.milkQty > 0 ? 1 : 0,
+    input.dimplesQty > 0 ? 1 : 0,
+    input.milkQty,
+    input.dimplesQty,
+    input.cookiesQty,
+    input.rollsQty,
     input.startDate,
     stringifyWeekdays(input.deliveryWeekdays),
   );
@@ -235,30 +288,43 @@ export async function getSubscriptionByCustomerId(customerId: string) {
 
 export async function updateSubscription(
   id: string,
-  input: Partial<Pick<Subscription, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'dimples' | 'startDate' | 'deliveryWeekdays' | 'cancelledAt'>>,
+  input: Partial<
+    OrderItems & Pick<Subscription, 'status' | 'startDate' | 'deliveryWeekdays' | 'cancelledAt'>
+  >,
 ) {
   const current = await getSubscriptionById(id);
   if (!current) return null;
   const next = {
     status: input.status ?? current.status,
     loaves: input.loaves ?? current.loaves,
-    cookies: input.cookies ?? current.cookies,
-    rolls: input.rolls ?? current.rolls,
-    milk: input.milk ?? current.milk,
-    dimples: input.dimples ?? current.dimples,
+    pizzaPacks: input.pizzaPacks ?? current.pizzaPacks,
+    milkQty: input.milkQty ?? current.milkQty,
+    dimplesQty: input.dimplesQty ?? current.dimplesQty,
+    cookiesQty: input.cookiesQty ?? current.cookiesQty,
+    rollsQty: input.rollsQty ?? current.rollsQty,
     startDate: input.startDate ?? current.startDate,
     deliveryWeekdays: input.deliveryWeekdays ?? current.deliveryWeekdays,
     cancelledAt: input.cancelledAt ?? current.cancelledAt,
   };
   await run(
-    `UPDATE subscriptions SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, start_date = ?, delivery_weekdays = ?, cancelled_at = ? WHERE id = ?`,
+    `UPDATE subscriptions
+     SET updated_at = ?, status = ?, loaves = ?, pizza_packs = ?,
+         cookies = ?, rolls = ?, milk = ?, dimples = ?,
+         milk_qty = ?, dimples_qty = ?, cookies_qty = ?, rolls_qty = ?,
+         start_date = ?, delivery_weekdays = ?, cancelled_at = ?
+     WHERE id = ?`,
     nowIso(),
     next.status,
     next.loaves,
-    next.cookies ? 1 : 0,
-    next.rolls ? 1 : 0,
-    next.milk ? 1 : 0,
-    next.dimples ? 1 : 0,
+    next.pizzaPacks,
+    next.cookiesQty > 0 ? 1 : 0,
+    next.rollsQty > 0 ? 1 : 0,
+    next.milkQty > 0 ? 1 : 0,
+    next.dimplesQty > 0 ? 1 : 0,
+    next.milkQty,
+    next.dimplesQty,
+    next.cookiesQty,
+    next.rollsQty,
     next.startDate,
     stringifyWeekdays(next.deliveryWeekdays),
     next.cancelledAt,
@@ -280,38 +346,46 @@ export async function getDeliveryByCustomerAndDate(customerId: string, date: str
   return row ? mapDelivery(row) : null;
 }
 
-export async function createDelivery(input: {
-  customerId: string;
-  subscriptionId: string;
-  date: string;
-  status?: DeliveryStatus;
-  loaves: number;
-  cookies: boolean;
-  rolls: boolean;
-  milk: boolean;
-  dimples: boolean;
-  notes?: string;
-}) {
+export async function createDelivery(
+  input: OrderItems & {
+    customerId: string;
+    subscriptionId?: string | null;
+    kind?: DeliveryKind;
+    date: string;
+    status?: DeliveryStatus;
+    notes?: string;
+  },
+) {
   const existing = await getDeliveryByCustomerAndDate(input.customerId, input.date);
   if (existing) return existing;
   const id = nextId('d');
   const now = nowIso();
   await run(
-    `INSERT INTO deliveries (id, customer_id, subscription_id, created_at, updated_at, date, status, loaves, cookies, rolls, milk, dimples, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO deliveries (
+       id, customer_id, subscription_id, kind, created_at, updated_at, date, status,
+       loaves, pizza_packs, cookies, rolls, milk, dimples,
+       milk_qty, dimples_qty, cookies_qty, rolls_qty,
+       tubs_issued, tubs_returned, notes
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)
      ON CONFLICT (customer_id, date) DO NOTHING`,
     id,
     input.customerId,
-    input.subscriptionId,
+    input.subscriptionId ?? null,
+    input.kind ?? 'subscription',
     now,
     now,
     input.date,
     input.status ?? 'scheduled',
     input.loaves,
-    input.cookies ? 1 : 0,
-    input.rolls ? 1 : 0,
-    input.milk ? 1 : 0,
-    input.dimples ? 1 : 0,
+    input.pizzaPacks,
+    input.cookiesQty > 0 ? 1 : 0,
+    input.rollsQty > 0 ? 1 : 0,
+    input.milkQty > 0 ? 1 : 0,
+    input.dimplesQty > 0 ? 1 : 0,
+    input.milkQty,
+    input.dimplesQty,
+    input.cookiesQty,
+    input.rollsQty,
     input.notes ?? '',
   );
   return (await getDeliveryByCustomerAndDate(input.customerId, input.date))!;
@@ -324,32 +398,59 @@ export async function getDeliveryById(id: string) {
 
 export async function updateDelivery(
   id: string,
-  input: Partial<Pick<Delivery, 'status' | 'loaves' | 'cookies' | 'rolls' | 'milk' | 'dimples' | 'notes'>>,
+  input: Partial<
+    OrderItems &
+      Pick<Delivery, 'status' | 'kind' | 'date' | 'tubsIssued' | 'tubsReturned' | 'notes'>
+  >,
 ) {
   const current = await getDeliveryById(id);
   if (!current) return null;
   const next = {
     status: input.status ?? current.status,
+    kind: input.kind ?? current.kind,
+    date: input.date ?? current.date,
     loaves: input.loaves ?? current.loaves,
-    cookies: input.cookies ?? current.cookies,
-    rolls: input.rolls ?? current.rolls,
-    milk: input.milk ?? current.milk,
-    dimples: input.dimples ?? current.dimples,
+    pizzaPacks: input.pizzaPacks ?? current.pizzaPacks,
+    milkQty: input.milkQty ?? current.milkQty,
+    dimplesQty: input.dimplesQty ?? current.dimplesQty,
+    cookiesQty: input.cookiesQty ?? current.cookiesQty,
+    rollsQty: input.rollsQty ?? current.rollsQty,
+    tubsIssued: input.tubsIssued ?? current.tubsIssued,
+    tubsReturned: input.tubsReturned ?? current.tubsReturned,
     notes: input.notes ?? current.notes,
   };
   await run(
-    `UPDATE deliveries SET updated_at = ?, status = ?, loaves = ?, cookies = ?, rolls = ?, milk = ?, dimples = ?, notes = ? WHERE id = ?`,
+    `UPDATE deliveries
+     SET updated_at = ?, status = ?, kind = ?, date = ?,
+         loaves = ?, pizza_packs = ?,
+         cookies = ?, rolls = ?, milk = ?, dimples = ?,
+         milk_qty = ?, dimples_qty = ?, cookies_qty = ?, rolls_qty = ?,
+         tubs_issued = ?, tubs_returned = ?, notes = ?
+     WHERE id = ?`,
     nowIso(),
     next.status,
+    next.kind,
+    next.date,
     next.loaves,
-    next.cookies ? 1 : 0,
-    next.rolls ? 1 : 0,
-    next.milk ? 1 : 0,
-    next.dimples ? 1 : 0,
+    next.pizzaPacks,
+    next.cookiesQty > 0 ? 1 : 0,
+    next.rollsQty > 0 ? 1 : 0,
+    next.milkQty > 0 ? 1 : 0,
+    next.dimplesQty > 0 ? 1 : 0,
+    next.milkQty,
+    next.dimplesQty,
+    next.cookiesQty,
+    next.rollsQty,
+    next.tubsIssued,
+    next.tubsReturned,
     next.notes,
     id,
   );
   return getDeliveryById(id);
+}
+
+export async function deleteDelivery(id: string) {
+  await run('DELETE FROM deliveries WHERE id = ?', id);
 }
 
 export async function listDeliveriesForDate(date: string): Promise<DeliveryRow[]> {
@@ -371,17 +472,67 @@ export async function listDeliveriesForDate(date: string): Promise<DeliveryRow[]
   }));
 }
 
-export async function listDeliveriesForCustomer(customerId: string, limit = 20) {
-  return (await all('SELECT * FROM deliveries WHERE customer_id = ? ORDER BY date DESC LIMIT ?', customerId, limit)).map(mapDelivery);
+export async function listDeliveriesForCustomer(customerId: string, limit = 30) {
+  return (await all('SELECT * FROM deliveries WHERE customer_id = ? ORDER BY date DESC LIMIT ?', customerId, limit)).map(
+    mapDelivery,
+  );
+}
+
+export async function listFutureDeliveriesForCustomer(customerId: string, fromDate: string) {
+  return (
+    await all('SELECT * FROM deliveries WHERE customer_id = ? AND date >= ? ORDER BY date ASC', customerId, fromDate)
+  ).map(mapDelivery);
 }
 
 export async function skipFutureScheduled(subscriptionId: string, fromDate: string) {
   await run(
-    `UPDATE deliveries SET status = 'skipped', updated_at = ? WHERE subscription_id = ? AND date >= ? AND status = 'scheduled'`,
+    `UPDATE deliveries SET status = 'skipped', updated_at = ? WHERE subscription_id = ? AND kind = 'subscription' AND date >= ? AND status = 'scheduled'`,
     nowIso(),
     subscriptionId,
     fromDate,
   );
+}
+
+export async function addTubLedgerEntry(input: {
+  customerId: string;
+  deliveryId?: string | null;
+  deltaTubs: number;
+  depositPence: number;
+  reason: string;
+  notes?: string;
+}) {
+  const id = nextId('t');
+  await run(
+    `INSERT INTO tub_ledger (id, customer_id, delivery_id, created_at, delta_tubs, deposit_pence, reason, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    input.customerId,
+    input.deliveryId ?? null,
+    nowIso(),
+    input.deltaTubs,
+    input.depositPence,
+    input.reason,
+    input.notes ?? '',
+  );
+  const row = await first('SELECT * FROM tub_ledger WHERE id = ?', id);
+  return mapTubEntry(row!);
+}
+
+export async function getCustomerTubBalance(customerId: string): Promise<TubBalance> {
+  const rows = await all(
+    'SELECT * FROM tub_ledger WHERE customer_id = ? ORDER BY created_at DESC LIMIT 30',
+    customerId,
+  );
+  const entries = rows.map(mapTubEntry);
+  const agg = await first(
+    'SELECT COALESCE(SUM(delta_tubs), 0) AS tubs, COALESCE(SUM(deposit_pence), 0) AS pence FROM tub_ledger WHERE customer_id = ?',
+    customerId,
+  );
+  return {
+    tubsHeld: Math.max(0, Number(agg?.tubs ?? 0)),
+    depositPence: Math.max(0, Number(agg?.pence ?? 0)),
+    entries,
+  };
 }
 
 export async function createMessage(input: { name: string; email: string; message: string }) {

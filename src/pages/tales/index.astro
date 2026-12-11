@@ -21,24 +21,25 @@ const tags = allTags(posts);
   jsonLd={[personJsonLd(), blogJsonLd()]}
 >
   <Breadcrumbs items={[{ name: journal.name }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto max-w-6xl">
-      <p class="wordmark-sub text-[0.7rem] text-ink-muted">{journal.shortName}</p>
-      <h1 class="mt-4 max-w-2xl text-4xl font-extrabold uppercase tracking-[0.08em] sm:text-5xl">{journal.name}</h1>
-      <p class="mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
-        Notes from the home bakehouse - starters, crumbs, and the weekly rhythm. Written by {journal.author}.
+
+  <section class="px-5 pt-10 pb-10 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-7xl">
+      <p class="eyebrow">{journal.shortName}</p>
+      <h1 class="font-editorial mt-3 max-w-2xl text-4xl font-semibold text-charcoal sm:text-5xl">{journal.name}</h1>
+      <p class="mt-4 max-w-xl text-base leading-relaxed text-muted">
+        Notes from the home bakehouse — starters, crumbs, and the weekly rhythm. Written by {journal.author}.
       </p>
-      <p class="mt-4 text-sm">
-        <a href={journal.rssPath} class="font-semibold underline underline-offset-4">RSS feed</a>
+      <p class="mt-4 text-xs font-mono">
+        <a href={journal.rssPath} class="text-fjord hover:underline underline-offset-4">RSS feed &rarr;</a>
       </p>
     </div>
   </section>
 
   {tags.length > 0 && (
-    <section class="px-5 pb-6 sm:px-8">
-      <div class="mx-auto flex max-w-6xl flex-wrap gap-2">
+    <section class="px-5 pb-8 sm:px-8">
+      <div class="mx-auto flex max-w-7xl flex-wrap gap-2">
         {tags.map((item) => (
-          <a href={tagPath(item.tag)} class="border border-ink px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.16em] hover:bg-ink hover:text-cream">
+          <a href={tagPath(item.tag)} class="spec-badge transition hover:border-charcoal hover:bg-charcoal hover:text-linen">
             {item.tag}
           </a>
         ))}
@@ -47,7 +48,7 @@ const tags = allTags(posts);
   )}
 
   <section class="px-5 pb-20 sm:px-8">
-    <div class="mx-auto max-w-6xl space-y-6">
+    <div class="mx-auto max-w-7xl space-y-6">
       {featured && <TaleCard post={featured} featured />}
       {rest.length > 0 && (
         <div class="grid gap-6 md:grid-cols-2">

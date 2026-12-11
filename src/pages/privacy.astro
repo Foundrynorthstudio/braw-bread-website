@@ -10,14 +10,15 @@ import { business } from '../data/site';
   crumbs={[{ name: 'Privacy', path: '/privacy' }]}
 >
   <Breadcrumbs items={[{ name: 'Privacy' }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto max-w-2xl space-y-6 text-sm leading-relaxed text-ink-muted">
-      <h1 class="text-3xl font-extrabold uppercase tracking-[0.08em] text-ink">Privacy</h1>
+  <section class="px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-3xl fika-card p-8 sm:p-12 space-y-5 text-sm leading-relaxed text-muted">
+      <p class="eyebrow">Legal</p>
+      <h1 class="font-editorial text-3xl font-semibold text-charcoal sm:text-4xl">Privacy</h1>
       <p>
-        When you create an account or write to {business.name}, we store your name, phone number, email and delivery address so we can pack the round, drop the bread, and let you manage your subscription.
+        When you create an account or write to {business.name}, we store your name, phone number, email, delivery address, order history, and reusable tub deposit balance so we can pack the round, deliver your bakes, and let you manage your deliveries online.
       </p>
       <p>
-        We do not sell your details. You can update them in your account, or ask us to delete what we hold by emailing {business.email}.
+        We do not sell your details. You can update them anytime in your customer portal, or ask us to delete what we hold by emailing <a href={`mailto:${business.email}`} class="text-fjord underline underline-offset-4">{business.email}</a>.
       </p>
     </div>
   </section>

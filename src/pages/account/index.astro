@@ -3,29 +3,41 @@ export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
 import { readCustomerSession } from '../../lib/auth';
-import { formatLongDate, listDeliveryDays, normalizeWeekdays, weekdaysLabel } from '../../lib/dates';
+import {
+  formatLongDate,
+  formatShortDate,
+  listDeliveryDays,
+  normalizeWeekdays,
+  tomorrowIso,
+  weekdaysLabel,
+} from '../../lib/dates';
 import { hashPassword, verifyPassword } from '../../lib/passwords';
 import { updateCustomer } from '../../lib/db';
 import {
+  bookOneOffDate,
   cancelSubscription,
   customerDashboard,
   digitsOnly,
   itemsLabel,
+  orderSubtotal,
+  parseOrderItems,
   pauseSubscription,
+  rescheduleDeliveryDate,
   resumeSubscription,
   saveCustomerProfile,
-  skipNextDelivery,
+  skipDeliveryByDate,
   updatePlan,
   weeklyTotalLabel,
 } from '../../lib/subscriptions';
-import { products } from '../../data/site';
+import { formatPrice, products } from '../../data/site';
 
 const customerId = readCustomerSession(Astro.cookies);
 if (!customerId) return Astro.redirect('/login');
 
-let notice = Astro.url.searchParams.get('notice') === 'welcome'
-  ? 'Welcome. Catherine will confirm the first drop.'
-  : Astro.url.searchParams.get('notice') || '';
+let notice =
+  Astro.url.searchParams.get('notice') === 'welcome'
+    ? 'Welcome to Braw Bread. Your order is in — Catherine will confirm your first drop shortly.'
+    : Astro.url.searchParams.get('notice') || '';
 let error = '';
 
 if (Astro.request.method === 'POST') {
@@ -45,31 +57,36 @@ if (Astro.request.method === 'POST') {
       if (address.length < 5) throw new Error('Please enter a delivery address.');
       if (postcode.length < 3) throw new Error('Please enter a postcode.');
       await saveCustomerProfile(customerId, { name, phone, email, address, postcode, notes });
-      notice = 'Your details have been saved.';
+      notice = 'Your delivery details have been saved.';
     } else if (action === 'plan') {
-      const loaves = Number(form.get('loaves')) === 2 ? 2 : 1;
-      const weekdays = normalizeWeekdays(loaves, [form.get('weekday'), form.get('weekday2')]);
-      await updatePlan(customerId, {
-        loaves,
-        cookies: Boolean(form.get('cookies')),
-        rolls: Boolean(form.get('rolls')),
-        milk: Boolean(form.get('milk')),
-        dimples: Boolean(form.get('dimples')),
-        weekdays,
-      });
-      notice = 'Your weekly order has been updated.';
-    } else if (action === 'skip') {
-      await skipNextDelivery(customerId);
-      notice = 'Next week is skipped.';
+      const items = parseOrderItems(form);
+      const weekdays = normalizeWeekdays(form.getAll('weekdays'));
+      await updatePlan(customerId, { items, weekdays });
+      notice = 'Your standing weekly plan has been updated.';
+    } else if (action === 'one_off') {
+      const date = String(form.get('date') ?? '').trim();
+      const items = parseOrderItems(form);
+      const notes = String(form.get('notes') ?? '').trim();
+      await bookOneOffDate(customerId, { date, items, notes });
+      notice = `Extra delivery booked for ${formatLongDate(date)}.`;
+    } else if (action === 'skip_date') {
+      const date = String(form.get('date') ?? '').trim();
+      await skipDeliveryByDate(customerId, date);
+      notice = `Skipped the drop on ${formatShortDate(date)}.`;
+    } else if (action === 'reschedule') {
+      const fromDate = String(form.get('fromDate') ?? '').trim();
+      const toDate = String(form.get('toDate') ?? '').trim();
+      await rescheduleDeliveryDate(customerId, fromDate, toDate);
+      notice = `Moved your drop from ${formatShortDate(fromDate)} to ${formatShortDate(toDate)}.`;
     } else if (action === 'pause') {
       await pauseSubscription(customerId);
-      notice = 'Your subscription is paused.';
+      notice = 'Your standing weekly subscription is paused.';
     } else if (action === 'resume') {
       await resumeSubscription(customerId);
-      notice = 'Your subscription is active again.';
+      notice = 'Your standing weekly subscription is active again.';
     } else if (action === 'cancel') {
       await cancelSubscription(customerId);
-      notice = 'Your subscription is cancelled.';
+      notice = 'Your standing weekly subscription is cancelled.';
     } else if (action === 'password') {
       const current = String(form.get('current') ?? '');
       const password = String(form.get('password') ?? '');
@@ -90,164 +107,393 @@ if (Astro.request.method === 'POST') {
 
 const dash = await customerDashboard(customerId);
 if (!dash) return Astro.redirect('/login');
-const { customer, subscription, deliveries, nextDelivery, nextDate } = dash;
+const { customer, subscription, deliveries, upcomingDrops, nextDrop, tubBalance } = dash;
 const status = subscription?.status ?? 'none';
 const days = listDeliveryDays();
-const currentDays = subscription?.deliveryWeekdays ?? [];
+const currentDays = subscription?.deliveryWeekdays ?? [5];
+const minDate = tomorrowIso();
+
+const bakeFields = [
+  { key: 'loaves', label: products.loaf.shortName, price: products.loaf.price, unit: products.loaf.unit, subVal: subscription?.loaves ?? 1 },
+  { key: 'pizzaPacks', label: `${products.pizzaBases.shortName} (pack of 2)`, price: products.pizzaBases.price, unit: 'pack of 2 · +£4 tub dep.', subVal: subscription?.pizzaPacks ?? 0 },
+  { key: 'milkQty', label: products.milk.shortName, price: products.milk.price, unit: products.milk.unit, subVal: subscription?.milkQty ?? 0 },
+  { key: 'rollsQty', label: products.rolls.shortName, price: products.rolls.price, unit: products.rolls.unit, subVal: subscription?.rollsQty ?? 0 },
+  { key: 'dimplesQty', label: products.dimples.shortName, price: products.dimples.price, unit: products.dimples.unit, subVal: subscription?.dimplesQty ?? 0 },
+  { key: 'cookiesQty', label: products.cookies.shortName, price: products.cookies.price, unit: products.cookies.unit, subVal: subscription?.cookiesQty ?? 0 },
+];
 ---
 
-<Layout title="Your account | Braw Bread" description="Manage your Braw Bread weekly subscription." noindex>
-  <section class="px-5 py-12 sm:px-8 sm:py-16">
-    <div class="mx-auto max-w-6xl">
+<Layout title="Customer Portal | Braw Bread" description="Manage your Braw Bread weekly drops, one-off calendar bookings, and reusable pizza tub deposit balance." noindex>
+  <section class="px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-7xl">
+      <!-- Portal Header -->
       <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p class="wordmark-sub text-[0.7rem] text-ink-muted">Account</p>
-          <h1 class="mt-3 text-3xl font-extrabold uppercase tracking-[0.08em]">Hello, {customer.name.split(' ')[0]}</h1>
+          <p class="eyebrow">Customer portal</p>
+          <h1 class="font-editorial mt-2 text-3xl font-semibold text-charcoal sm:text-4xl">
+            Hello, {customer.name.split(' ')[0]}
+          </h1>
+          <p class="mt-1 text-sm text-muted">
+            {customer.address}, {customer.postcode}
+          </p>
         </div>
         <form method="post" action="/account/logout">
-          <button class="btn-ghost" type="submit">Log out</button>
+          <button class="btn-ghost !py-2.5" type="submit">Log out</button>
         </form>
       </div>
 
-      {notice && <p class="mt-8 border border-ink bg-cream-deep px-4 py-3 text-sm">{notice}</p>}
-      {error && <p class="mt-8 border border-ink px-4 py-3 text-sm">{error}</p>}
+      {notice && (
+        <div class="mt-6 rounded-2xl border border-pine/30 bg-pine/10 px-5 py-3.5 text-sm font-medium text-pine">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div class="mt-6 rounded-2xl border border-lingon/30 bg-lingon/10 px-5 py-3.5 text-sm font-medium text-lingon">
+          {error}
+        </div>
+      )}
 
-      <div class="mt-12 grid gap-10 lg:grid-cols-2">
-        <div class="border border-ink p-6 sm:p-8">
-          <p class="wordmark-sub text-[0.62rem]">Subscription</p>
-          <p class="mt-4 text-2xl font-extrabold uppercase tracking-[0.08em]">
-            {status === 'pending' && 'Waiting for confirmation'}
-            {status === 'active' && 'Active'}
-            {status === 'paused' && 'Paused'}
-            {status === 'cancelled' && 'Cancelled'}
-            {status === 'none' && 'No subscription'}
-          </p>
-          {subscription && (
-            <div class="mt-6 space-y-2 text-sm text-ink-muted">
-              <p>{itemsLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk, subscription.dimples)}</p>
-              <p>{weekdaysLabel(subscription.deliveryWeekdays)}</p>
-              <p>{weeklyTotalLabel(subscription.loaves, subscription.cookies, subscription.rolls, subscription.milk, subscription.dimples)}</p>
-              <p>First drop: {formatLongDate(subscription.startDate)}</p>
-              <p>
-                Next drop: {formatLongDate(nextDate)}
-                {nextDelivery ? ` (${nextDelivery.status})` : ''}
+      <!-- Top 3 Summary Cards -->
+      <div class="mt-8 grid gap-6 lg:grid-cols-3">
+        <!-- Standing Plan Status -->
+        <div class="fika-card p-6">
+          <div class="flex items-center justify-between gap-2">
+            <p class="eyebrow">Standing weekly plan</p>
+            <span class:list={[
+              'spec-badge',
+              status === 'active' ? 'spec-badge-fjord' : status === 'pending' ? 'spec-badge-butter' : '',
+            ]}>
+              {status === 'pending' && 'Waiting confirmation'}
+              {status === 'active' && 'Active'}
+              {status === 'paused' && 'Paused'}
+              {status === 'cancelled' && 'Cancelled'}
+              {status === 'none' && 'One-off only'}
+            </span>
+          </div>
+          {subscription && status !== 'cancelled' ? (
+            <div class="mt-4 space-y-1.5 text-sm text-muted">
+              <p class="font-editorial text-2xl font-semibold text-charcoal">
+                {weeklyTotalLabel(subscription, subscription.deliveryWeekdays.length)}
               </p>
+              <p class="font-medium text-charcoal">{weekdaysLabel(subscription.deliveryWeekdays)}</p>
+              <p>{itemsLabel(subscription)}</p>
             </div>
-          )}
-
-          {subscription && status !== 'cancelled' && (
-            <form method="post" id="plan-form" class="mt-8 space-y-4">
-              <input type="hidden" name="action" value="plan" />
-              <fieldset class="space-y-2">
-                <legend class="wordmark-sub text-[0.62rem] mb-2">Loaves</legend>
-                <label class="flex items-center gap-2 text-sm"><input type="radio" name="loaves" value="1" checked={subscription.loaves !== 2} /> One</label>
-                <label class="flex items-center gap-2 text-sm"><input type="radio" name="loaves" value="2" checked={subscription.loaves === 2} /> Two</label>
-              </fieldset>
-              <fieldset class="space-y-2">
-                <legend class="wordmark-sub text-[0.62rem] mb-2">First loaf</legend>
-                <select class="input" name="weekday" required>
-                  {days.map((day) => (
-                    <option value={String(day.weekday)} selected={currentDays[0] === day.weekday}>{day.name}</option>
-                  ))}
-                </select>
-              </fieldset>
-              <fieldset id="account-second-day" class="space-y-2" hidden={subscription.loaves !== 2}>
-                <legend class="wordmark-sub text-[0.62rem] mb-2">Second loaf</legend>
-                <select class="input" name="weekday2">
-                  {days.map((day) => (
-                    <option value={String(day.weekday)} selected={(currentDays[1] ?? currentDays[0]) === day.weekday}>{day.name}</option>
-                  ))}
-                </select>
-              </fieldset>
-              <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="milk" value="yes" checked={subscription.milk} /> {products.milk.name}
-              </label>
-              <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="dimples" value="yes" checked={subscription.dimples} /> {products.dimples.name}
-              </label>
-              <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="cookies" value="yes" checked={subscription.cookies} /> {products.cookies.name}
-              </label>
-              <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="rolls" value="yes" checked={subscription.rolls} /> {products.rolls.name} ({products.rolls.unit})
-              </label>
-              <button class="btn-fill" type="submit">Update order</button>
-            </form>
-          )}
-
-          {status === 'active' && (
-            <div class="mt-8 flex flex-wrap gap-3">
-              <form method="post"><input type="hidden" name="action" value="skip" /><button class="btn-ghost" type="submit">Skip next week</button></form>
-              <form method="post"><input type="hidden" name="action" value="pause" /><button class="btn-ghost" type="submit">Pause</button></form>
-              <form method="post"><input type="hidden" name="action" value="cancel" /><button class="btn-ghost" type="submit">Cancel</button></form>
-            </div>
-          )}
-          {status === 'paused' && (
-            <form method="post" class="mt-8">
-              <input type="hidden" name="action" value="resume" />
-              <button class="btn-fill" type="submit">Resume deliveries</button>
-            </form>
+          ) : (
+            <p class="mt-4 text-sm text-muted">
+              No active weekly subscription. You can book individual calendar dates below or start a weekly plan anytime.
+            </p>
           )}
         </div>
 
-        <div class="border border-ink p-6 sm:p-8">
-          <p class="wordmark-sub text-[0.62rem]">Your details</p>
-          <form method="post" class="mt-6 grid gap-5">
-            <input type="hidden" name="action" value="profile" />
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Name</span><input class="input" name="name" required value={customer.name} /></label>
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Phone</span><input class="input" name="phone" required value={customer.phone} /></label>
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Email</span><input class="input" type="email" name="email" required value={customer.email} /></label>
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Address</span><input class="input" name="address" required value={customer.address} /></label>
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Postcode</span><input class="input" name="postcode" required value={customer.postcode} /></label>
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Delivery notes</span><textarea class="input min-h-20" name="notes">{customer.notes}</textarea></label>
-            <button class="btn-fill" type="submit">Save details</button>
-          </form>
+        <!-- Next Delivery -->
+        <div class="fika-card p-6">
+          <p class="eyebrow">Next doorstep drop</p>
+          {nextDrop ? (
+            <div class="mt-4 space-y-1.5 text-sm text-muted">
+              <p class="font-editorial text-2xl font-semibold text-charcoal">{formatShortDate(nextDrop.date)}</p>
+              <p class="font-mono text-xs text-fjord uppercase tracking-wider">
+                {nextDrop.kind === 'one_off' ? 'One-off booking' : 'Weekly drop'} · {nextDrop.status}
+              </p>
+              <p>{itemsLabel(nextDrop.items)}</p>
+              <p class="font-mono text-xs text-charcoal font-medium">{formatPrice(orderSubtotal(nextDrop.items))}</p>
+            </div>
+          ) : (
+            <div class="mt-4 text-sm text-muted">
+              <p class="font-editorial text-2xl font-semibold text-charcoal">None scheduled</p>
+              <p class="mt-1">Book any future calendar date below or resume your standing plan.</p>
+            </div>
+          )}
+        </div>
+
+        <!-- Reusable Tubs & Deposit Ledger -->
+        <div class="rounded-2xl border border-charcoal bg-charcoal p-6 text-linen">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-butter">Reusable tubs</p>
+            <span class="rounded-full border border-linen/20 px-2.5 py-0.5 font-mono text-[0.65rem] text-linen/80">
+              £2 / tub deposit
+            </span>
+          </div>
+          <p class="font-editorial mt-3 text-3xl font-semibold text-linen">
+            {tubBalance.tubsHeld} tub{tubBalance.tubsHeld === 1 ? '' : 's'} at home
+          </p>
+          <p class="mt-1 font-mono text-sm text-butter">
+            {formatPrice(tubBalance.depositPence / 100)} refundable deposit held
+          </p>
+          <p class="mt-3 text-xs leading-relaxed text-linen/70">
+            Rinse and leave empty clear round tubs on your doorstep on delivery morning for a free refill swap.
+          </p>
         </div>
       </div>
 
-      <div class="mt-10 grid gap-10 lg:grid-cols-2">
-        <div class="border border-ink p-6 sm:p-8">
-          <p class="wordmark-sub text-[0.62rem]">Recent drops</p>
-          {deliveries.length === 0 ? (
-            <p class="mt-4 text-sm text-ink-muted">No deliveries yet. They appear here once Catherine confirms your first drop.</p>
+      <!-- Main Grid: Upcoming Drops + Book Any Date -->
+      <div class="mt-8 grid gap-8 lg:grid-cols-12">
+        <!-- Upcoming Drops (Next 4 Weeks) -->
+        <section class="fika-card p-6 sm:p-8 lg:col-span-7">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p class="eyebrow">Next 4 weeks</p>
+              <h2 class="font-editorial mt-1 text-2xl font-semibold text-charcoal">Upcoming drops</h2>
+            </div>
+            <p class="font-mono text-xs text-muted">Skip or move any date</p>
+          </div>
+
+          {upcomingDrops.length === 0 ? (
+            <p class="mt-6 rounded-2xl border border-hairline bg-birch/50 p-5 text-sm text-muted">
+              No upcoming drops scheduled yet. Once Catherine confirms your standing plan — or if you book a one-off date on the right — your drops will appear here.
+            </p>
           ) : (
-            <ul class="mt-6 divide-y divide-ink/15 text-sm">
-              {deliveries.map((item) => (
-                <li class="flex items-start justify-between gap-4 py-3">
+            <ul class="mt-6 divide-y divide-hairline">
+              {upcomingDrops.map((drop) => {
+                const locked = drop.status === 'packed' || drop.status === 'out' || drop.status === 'delivered';
+                return (
+                  <li class="py-4 first:pt-0 last:pb-0">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="font-semibold text-charcoal">{formatLongDate(drop.date)}</span>
+                          <span class:list={['spec-badge !py-0.5 !px-2 !text-[0.6rem]', drop.kind === 'one_off' ? 'spec-badge-fjord' : '']}>
+                            {drop.kind === 'one_off' ? 'One-off' : 'Weekly'}
+                          </span>
+                          <span class:list={[
+                            'font-mono text-[0.65rem] uppercase tracking-wider',
+                            drop.status === 'skipped' ? 'text-lingon' : 'text-pine',
+                          ]}>
+                            {drop.status}
+                          </span>
+                        </div>
+                        <p class="mt-1 text-sm text-muted">{itemsLabel(drop.items)}</p>
+                        <p class="mt-0.5 font-mono text-xs text-charcoal">
+                          {formatPrice(orderSubtotal(drop.items))}
+                          {drop.notes && <span class="ml-2 text-muted">· {drop.notes}</span>}
+                        </p>
+                      </div>
+
+                      {!locked && drop.status !== 'skipped' && (
+                        <div class="flex flex-wrap items-center gap-2">
+                          <form method="post">
+                            <input type="hidden" name="action" value="skip_date" />
+                            <input type="hidden" name="date" value={drop.date} />
+                            <button type="submit" class="btn-ghost !px-3 !py-1.5 !text-xs">
+                              {drop.kind === 'one_off' ? 'Cancel' : 'Skip'}
+                            </button>
+                          </form>
+                          <form method="post" class="flex items-center gap-1.5">
+                            <input type="hidden" name="action" value="reschedule" />
+                            <input type="hidden" name="fromDate" value={drop.date} />
+                            <input
+                              type="date"
+                              name="toDate"
+                              min={minDate}
+                              required
+                              aria-label={`Move ${drop.date} to new date`}
+                              class="rounded-full border border-hairline bg-linen px-2.5 py-1 font-mono text-xs text-charcoal"
+                            />
+                            <button type="submit" class="btn-fjord !px-3 !py-1.5 !text-xs">Move</button>
+                          </form>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <!-- Book Any Future Date (One-Off Extra Drop) -->
+        <section class="birch-panel p-6 sm:p-8 lg:col-span-5">
+          <p class="eyebrow">Any day Mon–Sun</p>
+          <h2 class="font-editorial mt-1 text-2xl font-semibold text-charcoal">Book an extra date</h2>
+          <p class="mt-2 text-sm text-muted">
+            Hosting pizza night or want extra cinnamon rolls on a Saturday? Pick any future date.
+          </p>
+
+          <form method="post" class="mt-6 space-y-4">
+            <input type="hidden" name="action" value="one_off" />
+            <label class="block">
+              <span class="eyebrow block mb-1.5">Delivery date</span>
+              <input type="date" name="date" min={minDate} value={minDate} required class="input font-mono" />
+            </label>
+
+            <div class="space-y-2.5 rounded-2xl border border-hairline bg-card p-4">
+              {bakeFields.map((f) => (
+                <label class="flex items-center justify-between gap-3 text-sm">
                   <span>
-                    <span class="block font-semibold">{formatLongDate(item.date)}</span>
-                    <span class="text-ink-muted">{itemsLabel(item.loaves, item.cookies, item.rolls, item.milk, item.dimples)}</span>
+                    <span class="block font-medium text-charcoal">{f.label}</span>
+                    <span class="font-mono text-[0.68rem] text-muted">{formatPrice(f.price)} / {f.unit}</span>
                   </span>
-                  <span class="uppercase tracking-[0.14em] text-[0.65rem]">{item.status}</span>
+                  <input
+                    type="number"
+                    name={f.key}
+                    min="0"
+                    max="20"
+                    value={f.key === 'pizzaPacks' ? '1' : '0'}
+                    class="w-16 rounded-lg border border-hairline bg-linen px-2 py-1.5 text-center font-mono text-sm font-semibold text-charcoal"
+                  />
+                </label>
+              ))}
+            </div>
+
+            <label class="block">
+              <span class="eyebrow block mb-1.5">Note for this drop (optional)</span>
+              <input type="text" name="notes" class="input" placeholder="e.g. Leave in porch box" />
+            </label>
+
+            <button type="submit" class="btn-fjord w-full">Book one-off delivery</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Standing Plan Editor & Profile -->
+      <div class="mt-8 grid gap-8 lg:grid-cols-12">
+        <section class="fika-card p-6 sm:p-8 lg:col-span-7">
+          <p class="eyebrow">Standing weekly subscription</p>
+          <h2 class="font-editorial mt-1 text-2xl font-semibold text-charcoal">Edit your weekly rhythm</h2>
+
+          <form method="post" class="mt-6 space-y-6">
+            <input type="hidden" name="action" value="plan" />
+
+            <div>
+              <p class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-muted mb-2.5">Delivery day(s) Mon–Sun</p>
+              <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {days.map((day) => (
+                  <label class="flex cursor-pointer items-center justify-center rounded-xl border border-hairline bg-linen/60 px-3 py-2.5 text-sm font-semibold transition has-[:checked]:border-charcoal has-[:checked]:bg-charcoal has-[:checked]:text-linen">
+                    <input
+                      type="checkbox"
+                      name="weekdays"
+                      value={String(day.weekday)}
+                      checked={currentDays.includes(day.weekday)}
+                      class="sr-only"
+                    />
+                    {day.shortName}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div class="space-y-3 rounded-2xl border border-hairline bg-linen/40 p-4">
+              {bakeFields.map((f) => (
+                <label class="flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    <span class="block font-medium text-charcoal">{f.label}</span>
+                    <span class="font-mono text-[0.68rem] text-muted">{formatPrice(f.price)} / {f.unit}</span>
+                  </span>
+                  <input
+                    type="number"
+                    name={f.key}
+                    min="0"
+                    max="20"
+                    value={String(f.subVal)}
+                    class="w-16 rounded-lg border border-hairline bg-card px-2 py-1.5 text-center font-mono text-sm font-semibold text-charcoal"
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button class="btn-fill" type="submit">
+                {subscription && status !== 'cancelled' ? 'Save weekly plan' : 'Start weekly plan'}
+              </button>
+            </div>
+          </form>
+
+          {subscription && status !== 'cancelled' && (
+            <div class="mt-6 flex flex-wrap gap-2.5 border-t border-hairline pt-6">
+              {status === 'active' && (
+                <form method="post">
+                  <input type="hidden" name="action" value="pause" />
+                  <button class="btn-ghost !py-2" type="submit">Pause subscription</button>
+                </form>
+              )}
+              {status === 'paused' && (
+                <form method="post">
+                  <input type="hidden" name="action" value="resume" />
+                  <button class="btn-fjord !py-2" type="submit">Resume deliveries</button>
+                </form>
+              )}
+              <form method="post">
+                <input type="hidden" name="action" value="cancel" />
+                <button class="btn-ghost !py-2 text-lingon border-lingon/30 hover:bg-lingon/10" type="submit">
+                  Cancel subscription
+                </button>
+              </form>
+            </div>
+          )}
+        </section>
+
+        <!-- Profile Details -->
+        <section class="fika-card p-6 sm:p-8 lg:col-span-5">
+          <p class="eyebrow">Doorstep details</p>
+          <h2 class="font-editorial mt-1 text-2xl font-semibold text-charcoal">Your details</h2>
+          <form method="post" class="mt-6 grid gap-4">
+            <input type="hidden" name="action" value="profile" />
+            <label class="block"><span class="eyebrow block mb-1">Name</span><input class="input" name="name" required value={customer.name} /></label>
+            <label class="block"><span class="eyebrow block mb-1">Phone</span><input class="input" name="phone" required value={customer.phone} /></label>
+            <label class="block"><span class="eyebrow block mb-1">Email</span><input class="input" type="email" name="email" required value={customer.email} /></label>
+            <label class="block"><span class="eyebrow block mb-1">Address</span><input class="input" name="address" required value={customer.address} /></label>
+            <label class="block"><span class="eyebrow block mb-1">Postcode</span><input class="input" name="postcode" required value={customer.postcode} /></label>
+            <label class="block"><span class="eyebrow block mb-1">Delivery notes</span><textarea class="input min-h-20" name="notes">{customer.notes}</textarea></label>
+            <button class="btn-fill" type="submit">Save details</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Tub Ledger History, Delivery History & Password -->
+      <div class="mt-8 grid gap-8 lg:grid-cols-3">
+        <section class="fika-card p-6">
+          <p class="eyebrow">Tub deposit ledger</p>
+          <h3 class="font-editorial mt-1 text-xl font-semibold text-charcoal">Reusable tub activity</h3>
+          {tubBalance.entries.length === 0 ? (
+            <p class="mt-4 text-sm text-muted">No reusable tubs issued yet. Add fresh sourdough pizza bases to start a refill loop.</p>
+          ) : (
+            <ul class="mt-4 divide-y divide-hairline text-xs">
+              {tubBalance.entries.slice(0, 8).map((entry) => (
+                <li class="flex items-start justify-between gap-3 py-3">
+                  <div>
+                    <p class="font-medium text-charcoal">{entry.notes || entry.reason}</p>
+                    <p class="mt-0.5 font-mono text-[0.65rem] text-muted">{entry.createdAt.slice(0, 10)}</p>
+                  </div>
+                  <span class:list={['font-mono font-semibold shrink-0', entry.deltaTubs >= 0 ? 'text-fjord' : 'text-pine']}>
+                    {entry.deltaTubs >= 0 ? `+${entry.deltaTubs}` : entry.deltaTubs} tub{Math.abs(entry.deltaTubs) === 1 ? '' : 's'}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
-        </div>
-        <div class="border border-ink p-6 sm:p-8">
-          <p class="wordmark-sub text-[0.62rem]">Password</p>
-          <form method="post" class="mt-6 space-y-5">
+        </section>
+
+        <section class="fika-card p-6">
+          <p class="eyebrow">History</p>
+          <h3 class="font-editorial mt-1 text-xl font-semibold text-charcoal">Recent deliveries</h3>
+          {deliveries.length === 0 ? (
+            <p class="mt-4 text-sm text-muted">No deliveries yet. They appear here once scheduled or completed.</p>
+          ) : (
+            <ul class="mt-4 divide-y divide-hairline text-xs">
+              {deliveries.slice(0, 8).map((item) => (
+                <li class="flex items-start justify-between gap-3 py-3">
+                  <div>
+                    <p class="font-semibold text-charcoal">{formatShortDate(item.date)}</p>
+                    <p class="mt-0.5 text-muted">{itemsLabel(item)}</p>
+                  </div>
+                  <span class="font-mono uppercase tracking-wider text-[0.65rem] text-muted">{item.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section class="fika-card p-6">
+          <p class="eyebrow">Security</p>
+          <h3 class="font-editorial mt-1 text-xl font-semibold text-charcoal">Change password</h3>
+          <form method="post" class="mt-4 space-y-4">
             <input type="hidden" name="action" value="password" />
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Current password</span><input class="input" type="password" name="current" required /></label>
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">New password</span><input class="input" type="password" name="password" required minlength="8" /></label>
-            <label class="block"><span class="wordmark-sub text-[0.62rem]">Confirm new password</span><input class="input" type="password" name="confirm" required minlength="8" /></label>
-            <button class="btn-fill" type="submit">Change password</button>
+            <label class="block"><span class="eyebrow block mb-1">Current password</span><input class="input" type="password" name="current" required /></label>
+            <label class="block"><span class="eyebrow block mb-1">New password</span><input class="input" type="password" name="password" required minlength="8" /></label>
+            <label class="block"><span class="eyebrow block mb-1">Confirm new password</span><input class="input" type="password" name="confirm" required minlength="8" /></label>
+            <button class="btn-ghost w-full" type="submit">Update password</button>
           </form>
-        </div>
+        </section>
       </div>
     </div>
   </section>
 </Layout>
-
-<script>
-  const form = document.getElementById('plan-form') as HTMLFormElement | null;
-  const second = document.getElementById('account-second-day');
-  if (form && second) {
-    const update = () => {
-      const loaves = Number((form.querySelector('input[name="loaves"]:checked') as HTMLInputElement | null)?.value || 1);
-      second.hidden = loaves !== 2;
-    };
-    form.addEventListener('change', update);
-    update();
-  }
-</script>

@@ -1,18 +1,63 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  /* Typography — Scandi Fika (Peter's Yard meets IKEA) */
+  --font-serif: "Fraunces", ui-serif, Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-cream: #f5f1ea;
-  --color-cream-deep: #ebe5da;
-  --color-ink: #111111;
-  --color-ink-muted: #4a453e;
-  --color-rule: #d6cfc3;
+  /* Scandi Fika Semantic Tokens */
+  --color-linen: #F7F4EE;
+  --color-birch: #EFEAE0;
+  --color-card: #FFFFFF;
+  --color-charcoal: #1C1B18;
+  --color-muted: #5A554C;
+  --color-hairline: #DDD6C8;
+
+  /* Nordic Accents */
+  --color-rye: #8C5A3C;
+  --color-fjord: #2B4C59;
+  --color-fjord-deep: #1E3741;
+  --color-butter: #E6B84C;
+  --color-lingon: #A63A3A;
+  --color-pine: #2F5D46;
+
+  /* Legacy aliases kept for backwards compatibility */
+  --color-cream: #F7F4EE;
+  --color-cream-deep: #EFEAE0;
+  --color-ink: #1C1B18;
+  --color-ink-muted: #5A554C;
+  --color-rule: #DDD6C8;
 }
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--color-linen);
+  color: var(--color-charcoal);
+}
+
+body {
+  background-color: var(--color-linen);
+  color: var(--color-charcoal);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Whisper-subtle Nordic paper grain */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 80;
+  opacity: 0.028;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection {
+  background: var(--color-fjord);
+  color: var(--color-linen);
 }
 
 .skip-link {
@@ -20,12 +65,13 @@ html {
   left: 1rem;
   top: -4rem;
   z-index: 100;
-  background: var(--color-ink);
-  color: var(--color-cream);
-  padding: 0.7rem 1rem;
+  background: var(--color-charcoal);
+  color: var(--color-linen);
+  padding: 0.7rem 1.1rem;
+  border-radius: 9999px;
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -33,125 +79,247 @@ html {
   top: 1rem;
 }
 
-body {
-  background-color: var(--color-cream);
-  color: var(--color-ink);
+/* Typography helpers */
+.font-editorial {
+  font-family: var(--font-serif);
+  font-variation-settings: "SOFT" 50, "WONK" 0;
 }
 
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 80;
-  opacity: 0.045;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-rye);
 }
 
-::selection {
-  background: var(--color-ink);
-  color: var(--color-cream);
+.spec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.7rem;
+  border-radius: 9999px;
+  background-color: var(--color-birch);
+  color: var(--color-charcoal);
+  border: 1px solid var(--color-hairline);
+}
+
+.spec-badge-fjord {
+  background-color: color-mix(in oklab, var(--color-fjord) 10%, var(--color-card));
+  color: var(--color-fjord);
+  border-color: color-mix(in oklab, var(--color-fjord) 28%, transparent);
+}
+
+.spec-badge-butter {
+  background-color: color-mix(in oklab, var(--color-butter) 28%, var(--color-card));
+  color: var(--color-charcoal);
+  border-color: color-mix(in oklab, var(--color-butter) 55%, transparent);
 }
 
 .wordmark {
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 
 .wordmark-sub {
+  font-family: var(--font-mono);
   font-weight: 500;
-  letter-spacing: 0.42em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .rule {
   height: 1px;
-  background: var(--color-ink);
+  background: var(--color-hairline);
 }
 
-.card-rule {
-  border: 1px solid var(--color-ink);
+/* Modular IKEA-meets-Peter's-Yard Cards */
+.fika-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 12px -4px rgba(28, 27, 24, 0.04);
 }
 
+.fika-card-interactive {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+}
+
+.fika-card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--color-charcoal) 40%, transparent);
+  box-shadow: 0 14px 32px -12px rgba(28, 27, 24, 0.1);
+}
+
+.birch-panel {
+  background: var(--color-birch);
+  border: 1px solid var(--color-hairline);
+  border-radius: 0.875rem;
+}
+
+/* Tactile Scandi Form Controls */
 .input {
   width: 100%;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--color-ink);
-  border-radius: 0;
-  padding: 0.7rem 0;
+  background: var(--color-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: 0.625rem;
+  padding: 0.75rem 0.95rem;
   font-size: 0.95rem;
-  color: var(--color-ink);
+  color: var(--color-charcoal);
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input:focus {
-  border-bottom-width: 2px;
+  border-color: var(--color-fjord);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-fjord) 14%, transparent);
 }
 
 .input::placeholder {
-  color: color-mix(in oklab, var(--color-ink) 40%, transparent);
+  color: color-mix(in oklab, var(--color-muted) 60%, transparent);
 }
 
+/* Pill Buttons */
 .btn-fill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-ink);
-  color: var(--color-cream);
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  padding: 0.95rem 1.6rem;
-  transition: opacity 0.2s ease;
+  gap: 0.5rem;
+  background: var(--color-charcoal);
+  color: var(--color-linen);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  padding: 0.85rem 1.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-charcoal);
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  cursor: pointer;
 }
 
 .btn-fill:hover {
-  opacity: 0.86;
+  background: #2E2C27;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px rgba(28, 27, 24, 0.35);
+}
+
+.btn-fjord {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--color-fjord);
+  color: var(--color-card);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  padding: 0.85rem 1.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-fjord);
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  cursor: pointer;
+}
+
+.btn-fjord:hover {
+  background: var(--color-fjord-deep);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px rgba(43, 76, 89, 0.4);
 }
 
 .btn-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   background: transparent;
-  color: var(--color-ink);
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  padding: 0.95rem 1.6rem;
-  border: 1px solid var(--color-ink);
-  transition: background 0.2s ease, color 0.2s ease;
+  color: var(--color-charcoal);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  padding: 0.85rem 1.5rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--color-charcoal) 28%, transparent);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  cursor: pointer;
 }
 
 .btn-ghost:hover {
-  background: var(--color-ink);
-  color: var(--color-cream);
+  background: var(--color-birch);
+  border-color: var(--color-charcoal);
 }
 
+.btn-butter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--color-butter);
+  color: var(--color-charcoal);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  padding: 0.85rem 1.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-butter);
+  transition: filter 0.18s ease, transform 0.18s ease;
+  cursor: pointer;
+}
+
+.btn-butter:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+/* Stepper controls */
+.qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-hairline);
+  background: var(--color-linen);
+  color: var(--color-charcoal);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.qty-btn:hover {
+  background: var(--color-birch);
+  border-color: var(--color-charcoal);
+}
+
+/* Editorial prose for Tales */
 .tale-body {
   font-size: 1.05rem;
-  line-height: 1.75;
-  color: var(--color-ink-muted);
+  line-height: 1.8;
+  color: var(--color-muted);
 }
 
 .tale-body > * + * {
-  margin-top: 1.25rem;
+  margin-top: 1.35rem;
 }
 
 .tale-body h2 {
-  margin-top: 2.4rem;
-  color: var(--color-ink);
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin-top: 2.5rem;
+  color: var(--color-charcoal);
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .tale-body p,
@@ -160,15 +328,15 @@ body::after {
 }
 
 .tale-body a {
-  color: var(--color-ink);
+  color: var(--color-fjord);
   font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
 }
 
 .tale-body ul,
 .tale-body ol {
-  padding-left: 1.2rem;
+  padding-left: 1.25rem;
 }
 
 .tale-body li + li {

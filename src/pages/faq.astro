@@ -6,24 +6,45 @@ import { faqJsonLd } from '../lib/seo';
 ---
 
 <Layout
-  title="Sourdough Delivery FAQ | Braw Bread"
-  description="Answers about Braw Bread weekly sourdough subscriptions in Scotland: choosing a delivery day, skipping a week, milk loaf, Simple Dimples, cookies and changing your order."
+  title="Frequently Asked Questions | Braw Bread"
+  description="Answers on any-day Mon–Sun sourdough delivery, unlimited customer signups, fresh sourdough pizza bases in reusable round tubs, deposits, skipping and freezing."
   crumbs={[{ name: 'FAQ', path: '/faq' }]}
   jsonLd={faqJsonLd()}
 >
   <Breadcrumbs items={[{ name: 'FAQ' }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto max-w-3xl">
-      <p class="wordmark-sub text-[0.7rem] text-ink-muted">FAQ</p>
-      <h1 class="mt-4 text-4xl font-extrabold uppercase tracking-[0.08em]">Common questions</h1>
-      <dl class="mt-12 divide-y divide-ink border-y border-ink">
-        {faqs.map((item) => (
-          <div class="py-8">
-            <dt class="text-lg font-extrabold uppercase tracking-[0.08em]">{item.q}</dt>
-            <dd class="mt-3 text-sm leading-relaxed text-ink-muted">{item.a}</dd>
-          </div>
+
+  <section class="px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-4xl">
+      <p class="eyebrow">Questions &amp; answers</p>
+      <h1 class="font-editorial mt-3 text-4xl font-semibold text-charcoal sm:text-5xl">The practical bits</h1>
+      <p class="mt-4 max-w-xl text-base leading-relaxed text-muted">
+        Everything you need to know about booking any day of the week, swapping your reusable pizza dough tubs, and managing your account.
+      </p>
+
+      <div class="mt-10 space-y-4">
+        {faqs.map((item, i) => (
+          <details class="fika-card group p-6" open={i < 3}>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4">
+              <span class="font-editorial text-xl font-semibold text-charcoal">{item.q}</span>
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline font-mono text-sm text-muted transition group-open:rotate-45 group-open:border-charcoal group-open:text-charcoal">
+                +
+              </span>
+            </summary>
+            <p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">{item.a}</p>
+          </details>
         ))}
-      </dl>
+      </div>
+
+      <div class="mt-12 flex flex-wrap items-center justify-between gap-6 rounded-2xl border border-hairline bg-birch/70 p-6 sm:p-8">
+        <div>
+          <p class="font-editorial text-xl font-semibold text-charcoal">Still have a question?</p>
+          <p class="mt-1 text-sm text-muted">Drop Catherine a quick message and she will get right back to you.</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="/contact" class="btn-ghost">Ask a question</a>
+          <a href="/subscribe" class="btn-fill">Build your drop</a>
+        </div>
+      </div>
     </div>
   </section>
 </Layout>

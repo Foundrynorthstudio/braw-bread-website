@@ -5,22 +5,26 @@ import { business } from '../data/site';
 ---
 
 <Layout
-  title="Subscription Terms | Braw Bread"
-  description="Terms for Braw Bread weekly sourdough subscriptions, add-ons, cancellations and allergens."
+  title="Order & Subscription Terms | Braw Bread"
+  description="Terms for Braw Bread weekly subscriptions, one-off bookings, reusable pizza base tub deposits, cancellations and allergens."
   crumbs={[{ name: 'Terms', path: '/terms' }]}
 >
   <Breadcrumbs items={[{ name: 'Terms' }]} />
-  <section class="px-5 py-16 sm:px-8 sm:py-20">
-    <div class="mx-auto max-w-2xl space-y-6 text-sm leading-relaxed text-ink-muted">
-      <h1 class="text-3xl font-extrabold uppercase tracking-[0.08em] text-ink">Terms</h1>
+  <section class="px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <div class="mx-auto max-w-3xl fika-card p-8 sm:p-12 space-y-5 text-sm leading-relaxed text-muted">
+      <p class="eyebrow">Legal</p>
+      <h1 class="font-editorial text-3xl font-semibold text-charcoal sm:text-4xl">Order &amp; Subscription Terms</h1>
       <p>
-        A subscription with {business.name} is a standing weekly order for sourdough, with optional add-ons. Requesting a subscription on this website is an enquiry until we confirm your first delivery.
+        With {business.name} you can book a standing weekly subscription on any day(s) Monday to Sunday, or place one-off calendar date orders. New subscriptions are confirmed by Catherine ahead of your first drop.
       </p>
       <p>
-        Please tell us before bake day if you need to skip, pause or cancel. Fresh bread is baked to order and cannot always be held if notice is late.
+        <strong class="font-semibold text-charcoal">Reusable pizza base tubs:</strong> Fresh sourdough pizza bases (£2.75 each, sold in packs of 2 at £5.50) are delivered in clear, refillable round tubs. A refundable £2 deposit per tub (£4 per pack of 2) is added to your account when tubs are first issued. Leave rinsed tubs out on your next delivery morning for a free refill swap. When tubs are returned on cancellation or reduction, the corresponding £2/tub deposit is refunded.
       </p>
       <p>
-        Allergens: our bakes contain gluten. Catherine's milk loaf contains gluten and dairy. Simple Dimples, cookies and cinnamon rolls contain gluten, and typically dairy, eggs and other allergens. Ask if you need a full list before ordering.
+        Please skip, move, pause or cancel in your account before bake day. Fresh bread and dough are mixed to order and cannot always be altered once proving has begun.
+      </p>
+      <p>
+        <strong class="font-semibold text-charcoal">Allergens:</strong> Our sourdough loaves and fresh pizza bases contain gluten. Catherine's milk loaf contains gluten and dairy. Simple Dimples, cookies and cinnamon rolls contain gluten and typically dairy, eggs and other allergens. Contact us if you need a full ingredient list before ordering.
       </p>
     </div>
   </section>

@@ -23,24 +23,24 @@ export const indexablePages = [
 
 export const howItWorksSteps = [
   {
-    title: 'Choose your drop',
-    body: 'One loaf or two. Choose the morning you want the bread - two loaves can share a day, or land on two different mornings. Everything else is extra.',
+    title: 'Pick your rhythm — any day Mon–Sun',
+    body: 'Choose a standing weekly drop on whichever day(s) suit your kitchen, or book a one-off date on the calendar. No customer cap and no fixed bake-day lock-in.',
   },
   {
-    title: 'Add treats when you like',
-    body: "A milk loaf, Simple Dimples, a dozen cookies or a tray of cinnamon rolls can ride along with the bread. Say so on the form, or mention it in a note later.",
+    title: 'Fill your basket with loaves, fika & pizza bases',
+    body: "Combine country sourdough loaves, fresh sourdough pizza bases (packs of 2 at £5.50), Catherine's milk loaf, cinnamon rolls, Simple Dimples and sea salt cookies in any quantity.",
   },
   {
-    title: 'We bake that morning',
-    body: 'Dough is mixed, proved and baked the day it is delivered. No sitting on a shelf, no yesterday loaf.',
+    title: 'Reusable clear round tubs for pizza dough',
+    body: 'Each fresh pizza base arrives in its own clear round refillable tub (£2 refundable deposit per tub, £4 per pack of 2). Rinse and leave them out on your next drop for a seamless swap.',
   },
   {
-    title: 'It arrives at the door',
+    title: 'Baked that morning, delivered the same day',
     body: business.deliveryNote,
   },
   {
-    title: 'Pause, skip, stop',
-    body: 'Away for a week? Tell us before the bake day and we will hold the flour. Cancel whenever you need to.',
+    title: 'Skip, move, or add extra dates anytime',
+    body: 'Your customer portal shows the next four weeks of drops. Skip a week, move a drop to another date, book an extra Saturday pizza night, or track your tub deposit balance.',
   },
 ] as const;
 
@@ -77,7 +77,7 @@ export function bakeryJsonLd(): JsonLd {
     },
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
-      name: 'Weekly bakes',
+      name: 'Braw Bread bakes & fresh sourdough pizza bases',
       itemListElement: Object.values(products).map((product, index) => ({
         '@type': 'Offer',
         position: index + 1,
@@ -156,8 +156,9 @@ export function faqJsonLd(): JsonLd {
 export function howToJsonLd(): JsonLd {
   return {
     '@type': 'HowTo',
-    name: 'How a Braw Bread weekly sourdough subscription works',
-    description: 'Subscribe to a weekly sourdough loaf, baked the morning it is delivered on the day you choose.',
+    name: 'How Braw Bread sourdough delivery and reusable pizza tubs work',
+    description:
+      'Book weekly or one-off sourdough loaves, fika bakes, and fresh sourdough pizza bases in reusable round tubs on any day Mon–Sun.',
     supply: Object.values(products).map((product) => ({
       '@type': 'HowToSupply',
       name: product.name,
